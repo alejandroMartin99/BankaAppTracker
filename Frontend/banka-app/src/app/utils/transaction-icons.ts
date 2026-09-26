@@ -56,6 +56,8 @@ const BRAND_KEYS: Record<string, string> = {
   Obramat: 'obramat',
   INECO: 'ineco',
   INDRA: 'indra',
+  AIRBUS: 'AIRBUS',
+  DECATHLON: 'DECATHLON',
   'DELIKIA CAFE': 'delikia-cafe',
 };
 
@@ -182,6 +184,8 @@ const DESC_BRANDS: Record<string, string> = {
   INECO: 'ineco',
   'OBRAMAT.ES': 'obramat',
   INDRA: 'indra',
+  AIRBUS: 'AIRBUS',
+  DECATHLON: 'DECATHLON',
   DELIKIA: 'delikia-cafe',
   'DELIKIA CAFE': 'delikia-cafe',
 };

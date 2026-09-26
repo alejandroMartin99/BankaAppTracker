@@ -6,6 +6,7 @@ from typing import Optional, Tuple, Dict, Any, List
 CATEGORY_RULES = [
     # Nómina
     (r'INDRA', 'Nómina', 'INDRA'),
+    (r'AIRBUS', 'Nómina', 'AIRBUS'),
     (r'ING.Y ECON.DEL TRANSPORTE', 'Nómina', 'INECO'),
     (r'NóMINA', 'Nómina', 'EX-EMPRESA'),
     (r'PENSION DE TESORERIA GENERAL DE LA SEGURIDAD SOCIAL', 'Nómina', 'Pensión'),
@@ -157,6 +158,7 @@ CATEGORY_RULES = [
     (r'RESTAURANTE LA VENTA,SAN FERNANDO', 'Restaurantes', 'Indra comida'),
     (r'RTE NACIONES,SAN FERNANDO', 'Restaurantes', 'Indra comida'),
     (r'NACIONES,SAN FERNANDO', 'Restaurantes', 'Indra comida'),
+    (r'SERUNION', 'Restaurantes', 'Cafe'),
     (r'TASTE', 'Restaurantes', 'Indra comida'),
     (r'CUA CUA EL PATO', 'Restaurantes', 'Pasteleria CUA CUA'),
     (r'GLOVO', 'Restaurantes', 'Glovo'),
@@ -187,6 +189,7 @@ CATEGORY_RULES = [
     (r'PARFOIS', 'Ropa', 'PARFOIS'),
     (r'OYSHO', 'Ropa', 'OYSHO'),
     (r'ASOS', 'Ropa', 'ASOS'),
+    (r'DECATHLON', 'Ropa', 'DECATHLON'),
 
 
     # Transferencias

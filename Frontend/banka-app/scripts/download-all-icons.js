@@ -59,6 +59,8 @@ const BRANDS = [
   { key: 'indra', domain: 'indragroup.com' },
   { key: 'delikia-cafe', domain: 'delikia.es' },
   { key: 'myinvestor', domain: 'myinvestor.es' },
+  { key: 'AIRBUS', domain: 'airbus.es' },
+  { key: 'DECATHLON', domain: 'decathlon.es' },
 ];
 
 // Iconify: prefix:icon -> archivo prefix-icon.svg
