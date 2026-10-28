@@ -692,13 +692,11 @@ export class AjustesComponent implements OnInit, OnDestroy {
     return this.transactions.filter(t => this.isOtherCategory(t.categoria)).length;
   }
 
-  /**
-   * Todas las categorías que pasan el filtro de búsqueda; "Otro"/"Otros" van primero,
-   * el resto ordenado alfabéticamente por nombre de categoría.
-   */
+  /** Solo movimientos en Otro/Otros que pasan el filtro de búsqueda. */
   get groupedForEditor(): EditCategoryGroup[] {
     const byCat = new Map<string, Map<string, Transaction[]>>();
     for (const t of this.filteredTransactions) {
+      if (!this.isOtherCategory(t.categoria)) continue;
       const cat = t.categoria || 'Sin categoría';
       const sub = t.subcategoria || 'Sin subcategoría';
       if (!byCat.has(cat)) byCat.set(cat, new Map());

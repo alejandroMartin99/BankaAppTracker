@@ -22,8 +22,7 @@
     <section class="card card-editor">
       <h2 class="card-title">Editor general de categorías</h2>
       <p class="card-subtitle">
-        Las categorías "Otro" / "Otros" aparecen primero para revisarlas antes. Busca por descripción,
-        cuenta, categoría o subcategoría y ajusta la clasificación de cualquier movimiento.
+        Solo movimientos en Otro / Otros. Busca por descripción o cuenta y reclasifícalos.
       </p>
 
       <p
@@ -40,6 +39,7 @@
         }
       </p>
 
+      @if (otherCategoryCount > 0) {
       <div class="editor-filters">
         <label>
           <span>Buscar</span>
@@ -55,7 +55,7 @@
         <div class="empty-state">
           <span class="empty-icon">🔍</span>
           <p>No hay movimientos que coincidan con la búsqueda.</p>
-          <p class="empty-hint">Prueba con otra descripción, categoría o subcategoría.</p>
+          <p class="empty-hint">Prueba con otra descripción o cuenta.</p>
         </div>
       } @else {
         <section class="categories-section ajustes-editor-section">
@@ -166,6 +166,7 @@
             }
           </div>
         </section>
+      }
       }
     </section>
 

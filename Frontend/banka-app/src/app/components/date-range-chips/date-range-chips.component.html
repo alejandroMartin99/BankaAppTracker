@@ -1,0 +1,32 @@
+<div class="filter-chips">
+  @for (p of presets; track p.id) {
+    <button
+      type="button"
+      class="ui-chip"
+      [class.active]="active === p.id"
+      (click)="apply(p.id)"
+    >
+      {{ p.label }}
+    </button>
+  }
+</div>
+@if (showCalendar) {
+  <div class="calendar-overlay" (click)="closeCalendar()"></div>
+  <div class="calendar-popover">
+    <h3 class="calendar-title">Seleccionar rango</h3>
+    <div class="calendar-fields">
+      <label>
+        <span>Desde</span>
+        <input type="date" [(ngModel)]="customFrom" />
+      </label>
+      <label>
+        <span>Hasta</span>
+        <input type="date" [(ngModel)]="customTo" />
+      </label>
+    </div>
+    <div class="calendar-actions">
+      <button type="button" class="btn-cancel" (click)="closeCalendar()">Cancelar</button>
+      <button type="button" class="btn-apply" (click)="applyCustom()">Aplicar</button>
+    </div>
+  </div>
+}

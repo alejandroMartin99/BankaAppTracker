@@ -6,8 +6,7 @@ import { switchMap, takeUntil } from 'rxjs/operators';
 import { TransactionService } from '../../services/transaction.service';
 import { Transaction, Account } from '../../models/transaction.model';
 import { PrivacyService } from '../../services/privacy.service';
-
-type DatePreset = 'month' | '30d' | '3m' | 'year' | 'custom';
+import { DateRangeChipsComponent, DatePreset, DateRangeChange, rangeForPreset } from '../../components/date-range-chips/date-range-chips.component';
 
 interface SubcategorySummary {
   subcategoria: string;
@@ -42,7 +41,7 @@ function mergeUniqueSortedCategories(fromTx: string[], fromCatalog: string[]): s
   selector: 'app-resumen',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [CommonModule, FormsModule],
+  imports: [CommonModule, FormsModule, DateRangeChipsComponent],
   templateUrl: './resumen.component.html',
   styleUrl: './resumen.component.scss',
 })
@@ -54,9 +53,6 @@ export class ResumenComponent implements OnInit, OnDestroy {
   fromDate = '';
   toDate = '';
   activePreset: DatePreset | null = 'month';
-  customFrom = '';
-  customTo = '';
-  showCalendar = false;
   expandedCategory: string | null = null;
   expandedSubcategoryKey: string | null = null;
   expandedIncomeCategory: string | null = null;
@@ -89,14 +85,6 @@ export class ResumenComponent implements OnInit, OnDestroy {
     { id: '', label: 'Todas' }
   ];
 
-  readonly presets: { id: DatePreset; label: string }[] = [
-    { id: 'month', label: 'Mes en curso' },
-    { id: '30d', label: '30 días' },
-    { id: '3m', label: '3 meses' },
-    { id: 'year', label: 'Año' },
-    { id: 'custom', label: 'Personalizado' }
-  ];
-
   constructor(
     private transactionService: TransactionService,
     private cdr: ChangeDetectorRef,
@@ -107,7 +95,7 @@ export class ResumenComponent implements OnInit, OnDestroy {
   ngOnInit() {
     this.loadAccounts();
     this.loadCategoryCatalog();
-    this.applyPreset('month');
+    this.onRange({ preset: 'month', ...rangeForPreset('month') });
     this.transactionService.dataRefresh$
       .pipe(takeUntil(this.destroy$))
       .subscribe(() => {
@@ -398,51 +386,11 @@ export class ResumenComponent implements OnInit, OnDestroy {
     }
   }
 
-  applyPreset(preset: DatePreset) {
-    if (preset === 'custom') {
-      this.showCalendar = true;
-      this.customFrom = this.fromDate || this.formatDate(new Date(Date.now() - 30 * 24 * 60 * 60 * 1000));
-      this.customTo = this.toDate || this.formatDate(new Date());
-      return;
-    }
-    this.showCalendar = false;
-    this.activePreset = preset;
-    const now = new Date();
-    switch (preset) {
-      case 'month':
-        this.fromDate = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-01`;
-        this.toDate = this.formatDate(now);
-        break;
-      case '30d':
-        const d30 = new Date(now);
-        d30.setDate(d30.getDate() - 30);
-        this.fromDate = this.formatDate(d30);
-        this.toDate = this.formatDate(now);
-        break;
-      case '3m':
-        const m3 = new Date(now);
-        m3.setMonth(m3.getMonth() - 3);
-        this.fromDate = this.formatDate(m3);
-        this.toDate = this.formatDate(now);
-        break;
-      case 'year':
-        this.fromDate = `${now.getFullYear()}-01-01`;
-        this.toDate = this.formatDate(now);
-        break;
-    }
+  onRange(change: DateRangeChange): void {
+    this.activePreset = change.preset;
+    this.fromDate = change.from;
+    this.toDate = change.to;
     this.loadTransactions();
-  }
-
-  applyCustomRange() {
-    this.fromDate = this.customFrom;
-    this.toDate = this.customTo;
-    this.activePreset = 'custom';
-    this.showCalendar = false;
-    this.loadTransactions();
-  }
-
-  closeCalendar() {
-    this.showCalendar = false;
   }
 
   toggleCategory(categoria: string) {
@@ -469,10 +417,6 @@ export class ResumenComponent implements OnInit, OnDestroy {
 
   isIncomeSubcategoryExpanded(categoria: string, subcategoria: string): boolean {
     return this.expandedIncomeSubcategoryKey === makeSubKey(categoria, subcategoria);
-  }
-
-  formatDate(d: Date): string {
-    return d.toISOString().slice(0, 10);
   }
 
   formatDisplayDate(dateStr: string): string {

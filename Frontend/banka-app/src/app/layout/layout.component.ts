@@ -1,4 +1,4 @@
-import { Component, OnInit, OnDestroy, AfterViewInit, ElementRef, ViewChild } from '@angular/core';
+import { Component, OnInit, OnDestroy, AfterViewInit, ElementRef, ViewChild, NgZone, ChangeDetectorRef } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { NavigationEnd, RouterModule, Router } from '@angular/router';
@@ -82,7 +82,9 @@ export class LayoutComponent implements OnInit, AfterViewInit, OnDestroy {
     private backendLoader: BackendLoaderService,
     public auth: AuthService,
     public privacy: PrivacyService,
-    public theme: ThemeService
+    public theme: ThemeService,
+    private zone: NgZone,
+    private cdr: ChangeDetectorRef,
   ) {}
 
   ngOnInit(): void {
@@ -125,16 +127,20 @@ export class LayoutComponent implements OnInit, AfterViewInit, OnDestroy {
       const onScroll = () => {
         const top = main.scrollTop;
         const delta = top - this.lastScrollTop;
-        if (top <= 24) {
-          this.navCompact = false;
-        } else if (delta > 6) {
-          this.navCompact = true;
-        } else if (delta < -6) {
-          this.navCompact = false;
-        }
+        let next = this.navCompact;
+        if (top <= 24) next = false;
+        else if (delta > 6) next = true;
+        else if (delta < -6) next = false;
         this.lastScrollTop = top;
+        if (next === this.navCompact) return;
+        this.zone.run(() => {
+          this.navCompact = next;
+          this.cdr.markForCheck();
+        });
       };
-      main.addEventListener('scroll', onScroll, { passive: true });
+      this.zone.runOutsideAngular(() => {
+        main.addEventListener('scroll', onScroll, { passive: true });
+      });
       this.scrollCleanup = () => main.removeEventListener('scroll', onScroll);
     }
 

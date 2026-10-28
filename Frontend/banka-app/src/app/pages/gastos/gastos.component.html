@@ -1,43 +1,12 @@
 <div class="gastos-page">
   <!-- Date filter - arriba del todo -->
   <section class="filter-section">
-    <div class="filter-chips">
-      @for (p of presets; track p.id) {
-        <button
-          type="button"
-          class="chip"
-          [class.active]="activePreset === p.id"
-          (click)="applyPreset(p.id)"
-        >
-          {{ p.label }}
-        </button>
-      }
-    </div>
-    @if (showCalendar) {
-      <div class="calendar-overlay" (click)="closeCalendar()"></div>
-      <div class="calendar-popover">
-        <h3 class="calendar-title">Seleccionar rango</h3>
-        <div class="calendar-fields">
-          <label>
-            <span>Desde</span>
-            <input type="date" [(ngModel)]="customFrom" />
-          </label>
-          <label>
-            <span>Hasta</span>
-            <input type="date" [(ngModel)]="customTo" />
-          </label>
-        </div>
-        <div class="calendar-actions">
-          <button type="button" class="btn-cancel" (click)="closeCalendar()">Cancelar</button>
-          <button type="button" class="btn-apply" (click)="applyCustomRange()">Aplicar</button>
-        </div>
-      </div>
-    }
+    <app-date-range-chips [active]="activePreset" (rangeChange)="onRange($event)" />
   </section>
 
   <!-- Balance cards -->
   <section class="balance-section">
-    <h2 class="section-title">Saldos</h2>
+    <h2 class="section-title ui-section-title">Saldos</h2>
     @if (loadingBalances) {
       <div class="balance-skeleton">
         <div class="skeleton-card"></div>

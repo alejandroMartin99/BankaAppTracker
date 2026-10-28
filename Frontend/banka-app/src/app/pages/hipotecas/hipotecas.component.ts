@@ -1,6 +1,9 @@
-import { Component, OnInit } from '@angular/core';
+import { ChangeDetectionStrategy, ChangeDetectorRef, Component, DestroyRef, OnInit, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
+import { Observable } from 'rxjs';
+import { finalize } from 'rxjs/operators';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { TransactionService } from '../../services/transaction.service';
 import { BackendLoaderService } from '../../services/backend-loader.service';
 import { Transaction } from '../../models/transaction.model';
@@ -39,6 +42,7 @@ interface SimulationScenario {
 @Component({
   selector: 'app-hipotecas',
   standalone: true,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [CommonModule, FormsModule],
   templateUrl: './hipotecas.component.html',
   styleUrl: './hipotecas.component.scss'
@@ -69,11 +73,21 @@ export class HipotecasComponent implements OnInit {
   private investmentFundNetCurveCache: { key: string; value: number[] } | null = null;
   private initialLoadsPending = 0;
 
+  private readonly destroyRef = inject(DestroyRef);
+  private readonly cdr = inject(ChangeDetectorRef);
+
   constructor(
     private transactionService: TransactionService,
     private backendLoader: BackendLoaderService,
     public privacy: PrivacyService
   ) {}
+
+  private tracked<T>(source: Observable<T>): Observable<T> {
+    return source.pipe(
+      takeUntilDestroyed(this.destroyRef),
+      finalize(() => this.cdr.markForCheck()),
+    );
+  }
 
   ngOnInit(): void {
     this.backendLoader.beginMinimalLoad();
@@ -970,11 +984,11 @@ export class HipotecasComponent implements OnInit {
     this.savingSettings = true;
     this.settingsSaveMessage = null;
     this.settingsSaveError = null;
-    this.transactionService.updateMortgageSettings({
+    this.tracked(this.transactionService.updateMortgageSettings({
       principal: +this.principal || 0,
       annual_rate: +this.annualRate || 0,
       term_years: Math.max(1, Math.round(+this.termYears || 1)),
-    }).subscribe({
+    })).subscribe({
       next: (res) => {
         this.principal = +res.settings.principal || 0;
         this.annualRate = +res.settings.annual_rate || 0;
@@ -1050,7 +1064,7 @@ export class HipotecasComponent implements OnInit {
       this.loading = true;
     }
     this.error = null;
-    this.transactionService.getTransactions().subscribe({
+    this.tracked(this.transactionService.getTransactions()).subscribe({
       next: (res) => {
         this.transactions = Array.isArray(res?.data) ? res.data : [];
         this.loading = false;
@@ -1065,7 +1079,7 @@ export class HipotecasComponent implements OnInit {
   }
 
   private loadMortgageConfig(): void {
-    this.transactionService.getMortgageConfig().subscribe({
+    this.tracked(this.transactionService.getMortgageConfig()).subscribe({
       next: (res) => {
         const settings = res?.settings;
         if (settings) {
@@ -1110,11 +1124,11 @@ export class HipotecasComponent implements OnInit {
 
   private saveReceiptState(id: number, state: { confirmed: boolean; included_in_calculation: boolean }): void {
     this.savingReceiptIds[id] = true;
-    this.transactionService.updateMortgageReceipt({
+    this.tracked(this.transactionService.updateMortgageReceipt({
       transaction_id: id,
       confirmed: state.confirmed,
       included_in_calculation: state.included_in_calculation,
-    }).subscribe({
+    })).subscribe({
       next: () => {
         this.receiptStateByTx[id] = state;
         this.savingReceiptIds[id] = false;

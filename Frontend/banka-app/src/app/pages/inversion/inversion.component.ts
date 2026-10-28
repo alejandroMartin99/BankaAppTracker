@@ -1,7 +1,9 @@
 import { formatDate, formatNumber } from '@angular/common';
 import {
+  ChangeDetectionStrategy,
   ChangeDetectorRef,
   Component,
+  DestroyRef,
   ElementRef,
   HostListener,
   OnInit,
@@ -11,8 +13,9 @@ import {
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { forkJoin, of } from 'rxjs';
-import { catchError } from 'rxjs/operators';
+import { forkJoin, Observable, of } from 'rxjs';
+import { catchError, finalize } from 'rxjs/operators';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import {
   BenchmarkClasificacion,
   BenchmarkItem,
@@ -150,6 +153,7 @@ interface CrosshairLegendPanel {
 @Component({
   selector: 'app-inversion',
   standalone: true,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [CommonModule, FormsModule],
   templateUrl: './inversion.component.html',
   styleUrl: './inversion.component.scss',
@@ -159,7 +163,15 @@ export class InversionComponent implements OnInit {
   private readonly locale = inject(LOCALE_ID);
   private readonly hostRef = inject(ElementRef<HTMLElement>);
   private readonly cdr = inject(ChangeDetectorRef);
+  private readonly destroyRef = inject(DestroyRef);
   private readonly backendLoader = inject(BackendLoaderService);
+
+  private tracked<T>(source: Observable<T>): Observable<T> {
+    return source.pipe(
+      takeUntilDestroyed(this.destroyRef),
+      finalize(() => this.cdr.markForCheck()),
+    );
+  }
 
   @ViewChild('chartSvg', { read: ElementRef }) chartSvgRef?: ElementRef<SVGSVGElement>;
 
@@ -917,10 +929,10 @@ export class InversionComponent implements OnInit {
     this.fundError = null;
     this.errors = [];
     this.cryptoErrors = [];
-    forkJoin({
+    this.tracked(forkJoin({
       funds: this.investment.getFunds(),
       bench: this.investment.getBenchmarks(),
-    }).subscribe({
+    })).subscribe({
       next: ({ funds, bench }) => {
         this.applyFundsResponse(funds);
         this.applyBenchmarkResponse(bench);
@@ -953,7 +965,7 @@ export class InversionComponent implements OnInit {
     this.error = null;
     this.errors = [];
     this.cryptoErrors = [];
-    this.investment.getBenchmarks().subscribe({
+    this.tracked(this.investment.getBenchmarks()).subscribe({
       next: (res) => {
         this.applyBenchmarkResponse(res);
         this.loading = false;
@@ -988,7 +1000,7 @@ export class InversionComponent implements OnInit {
       return;
     }
     this.fundSubmitting = true;
-    this.investment.addFund(raw).subscribe({
+    this.tracked(this.investment.addFund(raw)).subscribe({
       next: () => {
         this.newIsin = '';
         this.refreshFundsAndBenchmarks(() => {
@@ -1004,7 +1016,7 @@ export class InversionComponent implements OnInit {
 
   removeFund(isin: string): void {
     this.fundError = null;
-    this.investment.removeFund(isin).subscribe({
+    this.tracked(this.investment.removeFund(isin)).subscribe({
       next: () => this.refreshFundsAndBenchmarks(),
       error: (err) => {
         this.fundError = err.error?.detail || 'No se pudo eliminar.';
@@ -1033,7 +1045,7 @@ export class InversionComponent implements OnInit {
     const isins = this.watchlistDefaultDuplicateRows.map((r) => r.isin.trim().toUpperCase());
     if (!isins.length) return;
     this.fundError = null;
-    forkJoin(isins.map((i) => this.investment.removeFund(i))).subscribe({
+    this.tracked(forkJoin(isins.map((i) => this.investment.removeFund(i)))).subscribe({
       next: () => this.refreshFundsAndBenchmarks(),
       error: (err) => {
         this.fundError = err.error?.detail || 'No se pudieron quitar todos los ISIN duplicados.';
@@ -1042,10 +1054,10 @@ export class InversionComponent implements OnInit {
   }
 
   private refreshFundsAndBenchmarks(onDone?: () => void): void {
-    forkJoin({
+    this.tracked(forkJoin({
       funds: this.investment.getFunds(),
       bench: this.investment.getBenchmarks(),
-    }).subscribe({
+    })).subscribe({
       next: ({ funds, bench }) => {
         this.applyFundsResponse(funds);
         this.applyBenchmarkResponse(bench);
@@ -1109,11 +1121,11 @@ export class InversionComponent implements OnInit {
   private resolveMissingFundDisplayNames(): void {
     const pending = this.items.filter((it) => this.isFundNameUnresolved(it));
     if (!pending.length) return;
-    forkJoin(
+    this.tracked(forkJoin(
       pending.map((it) =>
         this.investment.getFundDetail(it.isin).pipe(catchError(() => of(null as FundDetailResponse | null))),
       ),
-    ).subscribe((responses) => {
+    )).subscribe((responses) => {
       pending.forEach((it, i) => {
         const r = responses[i];
         if (!r?.success || !r.detail) return;
@@ -1509,7 +1521,7 @@ export class InversionComponent implements OnInit {
     this.fundDetailLoading = true;
     this.fundDetailError = null;
     this.fundDetailResponse = null;
-    this.investment.getFundDetail(isin, sym).subscribe({
+    this.tracked(this.investment.getFundDetail(isin, sym)).subscribe({
       next: (r) => {
         this.fundDetailResponse = r;
         this.fundDetailLoading = false;

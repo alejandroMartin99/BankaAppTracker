@@ -8,8 +8,7 @@ import { Transaction } from '../../models/transaction.model';
 import { getTransactionIconInfo } from '../../utils/transaction-icons';
 import { PrivacyService } from '../../services/privacy.service';
 import { BackendLoaderService } from '../../services/backend-loader.service';
-
-type DatePreset = 'all' | 'month' | '30d' | '3m' | 'year' | 'custom';
+import { DateRangeChipsComponent, DatePreset, DateRangeChange, rangeForPreset } from '../../components/date-range-chips/date-range-chips.component';
 
 interface SubcategorySummary {
   subcategoria: string;
@@ -91,7 +90,7 @@ function isExcludedFilterLabel(label: string): boolean {
   selector: 'app-shared-expenses',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [CommonModule, FormsModule],
+  imports: [CommonModule, FormsModule, DateRangeChipsComponent],
   templateUrl: './shared-expenses.component.html',
   styleUrl: './shared-expenses.component.scss',
 })
@@ -107,9 +106,6 @@ export class SharedExpensesComponent implements OnInit, OnDestroy {
   fromDate = '';
   toDate = '';
   activePreset: DatePreset | null = 'all';
-  customFrom = '';
-  customTo = '';
-  showCalendar = false;
   showManageAccountsModal = false;
   sharedBalancesEnabled = false;
   savingSharedConsent = false;
@@ -138,15 +134,6 @@ export class SharedExpensesComponent implements OnInit, OnDestroy {
   private totalOtherNoConjuntaCache = 0;
   private useStartupLoader = true;
 
-  readonly presets: { id: DatePreset; label: string }[] = [
-    { id: 'all', label: 'Histórico' },
-    { id: 'month', label: 'Mes en curso' },
-    { id: '30d', label: '30 días' },
-    { id: '3m', label: '3 meses' },
-    { id: 'year', label: 'Año' },
-    { id: 'custom', label: 'Personalizado' }
-  ];
-
   constructor(
     private transactionService: TransactionService,
     private cdr: ChangeDetectorRef,
@@ -157,7 +144,7 @@ export class SharedExpensesComponent implements OnInit, OnDestroy {
 
   ngOnInit() {
     this.loadCategoryCatalog();
-    this.applyPreset('all');
+    this.onRange({ preset: 'all', ...rangeForPreset('all') });
     this.transactionService.dataRefresh$
       .pipe(takeUntil(this.destroy$))
       .subscribe(() => {
@@ -234,59 +221,11 @@ export class SharedExpensesComponent implements OnInit, OnDestroy {
     });
   }
 
-  applyPreset(preset: DatePreset) {
-    if (preset === 'custom') {
-      this.showCalendar = true;
-      this.customFrom = this.fromDate || this.formatDate(new Date(Date.now() - 30 * 24 * 60 * 60 * 1000));
-      this.customTo = this.toDate || this.formatDate(new Date());
-      return;
-    }
-    this.showCalendar = false;
-    this.activePreset = preset;
-    const now = new Date();
-    switch (preset) {
-      case 'all':
-        this.fromDate = '';
-        this.toDate = '';
-        break;
-      case 'month':
-        this.fromDate = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-01`;
-        this.toDate = this.formatDate(now);
-        break;
-      case '30d':
-        const d30 = new Date(now);
-        d30.setDate(d30.getDate() - 30);
-        this.fromDate = this.formatDate(d30);
-        this.toDate = this.formatDate(now);
-        break;
-      case '3m':
-        const m3 = new Date(now);
-        m3.setMonth(m3.getMonth() - 3);
-        this.fromDate = this.formatDate(m3);
-        this.toDate = this.formatDate(now);
-        break;
-      case 'year':
-        this.fromDate = `${now.getFullYear()}-01-01`;
-        this.toDate = this.formatDate(now);
-        break;
-    }
+  onRange(change: DateRangeChange): void {
+    this.activePreset = change.preset;
+    this.fromDate = change.from;
+    this.toDate = change.to;
     this.loadTransactions();
-  }
-
-  applyCustomRange() {
-    this.fromDate = this.customFrom;
-    this.toDate = this.customTo;
-    this.activePreset = 'custom';
-    this.showCalendar = false;
-    this.loadTransactions();
-  }
-
-  closeCalendar() {
-    this.showCalendar = false;
-  }
-
-  formatDate(d: Date): string {
-    return d.toISOString().slice(0, 10);
   }
 
   formatDisplayDate(dateStr: string): string {

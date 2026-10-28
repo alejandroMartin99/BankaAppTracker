@@ -1,18 +1,7 @@
 <div class="resumen-page">
   <!-- Filtros (mismos que Gastos) -->
   <section class="filter-section">
-    <div class="filter-chips">
-      @for (p of presets; track p.id) {
-        <button
-          type="button"
-          class="chip"
-          [class.active]="activePreset === p.id"
-          (click)="applyPreset(p.id)"
-        >
-          {{ p.label }}
-        </button>
-      }
-    </div>
+    <app-date-range-chips [active]="activePreset" (rangeChange)="onRange($event)" />
 
     <div class="summary-option" [class.summary-option--active]="hideTransferencia">
       <button
@@ -32,27 +21,6 @@
         Excluye movimientos entre tus cuentas del desglose y de los totales de ingresos y gastos, para que los porcentajes reflejen mejor el consumo.
       </p>
     </div>
-
-    @if (showCalendar) {
-      <div class="calendar-overlay" (click)="closeCalendar()"></div>
-      <div class="calendar-popover">
-        <h3 class="calendar-title">Seleccionar rango</h3>
-        <div class="calendar-fields">
-          <label>
-            <span>Desde</span>
-            <input type="date" [(ngModel)]="customFrom" />
-          </label>
-          <label>
-            <span>Hasta</span>
-            <input type="date" [(ngModel)]="customTo" />
-          </label>
-        </div>
-        <div class="calendar-actions">
-          <button type="button" class="btn-cancel" (click)="closeCalendar()">Cancelar</button>
-          <button type="button" class="btn-apply" (click)="applyCustomRange()">Aplicar</button>
-        </div>
-      </div>
-    }
   </section>
 
   @if (error) {
