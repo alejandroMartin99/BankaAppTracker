@@ -222,12 +222,12 @@
       }
     </div>
   </header>
-  <main class="main-content">
+  <main class="main-content" #mainContent>
     <router-outlet />
     <div class="main-content-nav-spacer" aria-hidden="true"></div>
   </main>
 
-  <nav class="bottom-nav" #bottomNav>
+  <nav class="bottom-nav" #bottomNav [class.bottom-nav--compact]="navCompact">
     @for (item of navItems; track item.path) {
       @if (item.moreOps) {
         <button

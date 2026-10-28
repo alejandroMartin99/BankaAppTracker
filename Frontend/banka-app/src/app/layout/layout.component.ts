@@ -1,9 +1,9 @@
 import { Component, OnInit, OnDestroy, AfterViewInit, ElementRef, ViewChild } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { RouterModule, Router } from '@angular/router';
+import { NavigationEnd, RouterModule, Router } from '@angular/router';
 import { Subject } from 'rxjs';
-import { takeUntil } from 'rxjs/operators';
+import { filter, takeUntil } from 'rxjs/operators';
 import { TransactionService, UploadResponse } from '../services/transaction.service';
 import { AuthService } from '../services/auth.service';
 import { Account } from '../models/transaction.model';
@@ -23,7 +23,11 @@ type UploadStatus = 'idle' | 'uploading' | 'success' | 'error';
 })
 export class LayoutComponent implements OnInit, AfterViewInit, OnDestroy {
   @ViewChild('bottomNav') bottomNav?: ElementRef<HTMLElement>;
+  @ViewChild('mainContent') mainContent?: ElementRef<HTMLElement>;
   private navResizeObserver?: ResizeObserver;
+  private scrollCleanup?: () => void;
+  private lastScrollTop = 0;
+  navCompact = false;
   /** Orden: izquierda → centro → derecha: Resumen, Charts, Gastos (central), Compartidos, Ajustes */
   navItems = [
     { path: '/resumen', label: 'Resumen', icon: 'resumen' },
@@ -102,21 +106,51 @@ export class LayoutComponent implements OnInit, AfterViewInit, OnDestroy {
 
   ngAfterViewInit(): void {
     const nav = this.bottomNav?.nativeElement;
-    if (!nav) return;
+    if (nav) {
+      const syncNavOffset = () => {
+        const bottomGap = parseFloat(getComputedStyle(nav).bottom) || 0;
+        document.documentElement.style.setProperty('--nav-offset', `${nav.offsetHeight + bottomGap}px`);
+      };
 
-    const syncNavOffset = () => {
-      document.documentElement.style.setProperty('--nav-offset', `${nav.offsetHeight}px`);
-    };
+      syncNavOffset();
 
-    syncNavOffset();
-
-    if (typeof ResizeObserver !== 'undefined') {
-      this.navResizeObserver = new ResizeObserver(syncNavOffset);
-      this.navResizeObserver.observe(nav);
+      if (typeof ResizeObserver !== 'undefined') {
+        this.navResizeObserver = new ResizeObserver(syncNavOffset);
+        this.navResizeObserver.observe(nav);
+      }
     }
+
+    const main = this.mainContent?.nativeElement;
+    if (main) {
+      const onScroll = () => {
+        const top = main.scrollTop;
+        const delta = top - this.lastScrollTop;
+        if (top <= 24) {
+          this.navCompact = false;
+        } else if (delta > 6) {
+          this.navCompact = true;
+        } else if (delta < -6) {
+          this.navCompact = false;
+        }
+        this.lastScrollTop = top;
+      };
+      main.addEventListener('scroll', onScroll, { passive: true });
+      this.scrollCleanup = () => main.removeEventListener('scroll', onScroll);
+    }
+
+    this.router.events
+      .pipe(
+        filter((event): event is NavigationEnd => event instanceof NavigationEnd),
+        takeUntil(this.destroy$),
+      )
+      .subscribe(() => {
+        this.navCompact = false;
+        this.lastScrollTop = this.mainContent?.nativeElement.scrollTop ?? 0;
+      });
   }
 
   ngOnDestroy(): void {
+    this.scrollCleanup?.();
     this.navResizeObserver?.disconnect();
     this.destroy$.next();
     this.destroy$.complete();

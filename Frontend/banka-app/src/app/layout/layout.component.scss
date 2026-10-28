@@ -650,16 +650,22 @@
 
 .bottom-nav {
   position: fixed;
-  bottom: 0;
-  left: 0;
-  right: 0;
-  padding: 6px 0 max(6px, var(--safe-area-bottom));
-  background: var(--header-bg);
+  bottom: max(10px, var(--safe-area-bottom));
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(560px, calc(100% - 48px));
+  padding: 6px 8px;
+  background: color-mix(in srgb, var(--header-bg) 82%, transparent);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
   display: flex;
   justify-content: space-around;
   align-items: center;
   z-index: 100;
-  border-top: 1px solid rgba(255, 255, 255, 0.06);
+  border-radius: 28px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.22);
+  transition: padding var(--transition-base), width var(--transition-base);
 }
 
 .nav-item {
@@ -685,20 +691,9 @@
     color: var(--header-text);
     font-weight: 600;
 
-    &::before {
-      content: '';
-      position: absolute;
-      top: 0;
-      left: 50%;
-      transform: translateX(-50%);
-      width: 22px;
-      height: 2px;
-      background: var(--header-text);
-      border-radius: 0 0 3px 3px;
-    }
-
     .nav-icon {
       opacity: 1;
+      background: color-mix(in srgb, var(--header-text) 14%, transparent);
     }
   }
 
@@ -722,7 +717,9 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  transition: opacity var(--transition-fast);
+  padding: 4px 10px;
+  border-radius: 12px;
+  transition: opacity var(--transition-fast), transform var(--transition-base), background var(--transition-fast);
 
   .active & {
     opacity: 1;
@@ -753,7 +750,39 @@
 }
 
 .nav-label {
+  display: block;
   letter-spacing: -0.01em;
+  line-height: 1.2;
+  max-height: 1.2em;
+  overflow: hidden;
+  opacity: 1;
+  transition: max-height var(--transition-base), opacity var(--transition-base);
+}
+
+.bottom-nav--compact {
+  width: min(248px, calc(100% - 120px));
+  padding: 4px 8px;
+  justify-content: center;
+  gap: 2px;
+
+  .nav-item {
+    flex: 0 0 auto;
+    gap: 0;
+    padding: 2px 2px;
+  }
+
+  .nav-label {
+    max-height: 0;
+    opacity: 0;
+  }
+
+  .nav-icon {
+    transform: scale(0.85);
+  }
+
+  .nav-item--center .nav-icon {
+    transform: scale(0.9);
+  }
 }
 
 .more-ops-overlay {
