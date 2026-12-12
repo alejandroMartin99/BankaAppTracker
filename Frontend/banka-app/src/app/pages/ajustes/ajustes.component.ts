@@ -1,4 +1,4 @@
-import { Component, OnInit, OnDestroy } from '@angular/core';
+import { ChangeDetectionStrategy, ChangeDetectorRef, Component, OnInit, OnDestroy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Subject } from 'rxjs';
@@ -61,6 +61,7 @@ const ADD_NEW_SUBCATEGORY = '__ADD_NEW__';
   imports: [CommonModule, FormsModule],
   templateUrl: './ajustes.component.html',
   styleUrl: './ajustes.component.scss',
+  changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class AjustesComponent implements OnInit, OnDestroy {
   private destroy$ = new Subject<void>();
@@ -122,9 +123,18 @@ export class AjustesComponent implements OnInit, OnDestroy {
   deletingEdit = false;
   editError: string | null = null;
 
+  /** Papelera: movimientos borrados (no se reimportan) */
+  trashOpen = false;
+  trashLoading = false;
+  trashBusy = false;
+  trashError: string | null = null;
+  trashItems: Transaction[] = [];
+  trashSelected: Record<number, true> = {};
+
   constructor(
     private transactionService: TransactionService,
-    private auth: AuthService
+    private auth: AuthService,
+    private cdr: ChangeDetectorRef
   ) {}
 
   ngOnInit(): void {
@@ -135,6 +145,7 @@ export class AjustesComponent implements OnInit, OnDestroy {
       .subscribe(() => {
         this.loadCategoryCatalog();
         this.loadTransactions();
+        if (this.trashOpen && !this.trashBusy) this.loadTrash();
       });
   }
 
@@ -154,11 +165,13 @@ export class AjustesComponent implements OnInit, OnDestroy {
           this.catalogSubByCategory = {};
         }
         this.reconcileDraftSubcategories();
+        this.cdr.markForCheck();
       },
       error: (err) => {
         console.warn('[Ajustes] category catalog unavailable', err);
         this.catalogCategories = [];
         this.catalogSubByCategory = {};
+        this.cdr.markForCheck();
       }
     });
   }
@@ -271,11 +284,13 @@ export class AjustesComponent implements OnInit, OnDestroy {
         this.reconcileDraftSubcategories();
         this.pruneAccountMonthFilterToLoadedData();
         this.loading = false;
+        this.cdr.markForCheck();
       },
       error: (err) => {
         console.error('[Ajustes] error loadTransactions', err);
         this.error = err.error?.detail || 'Error al cargar transacciones';
         this.loading = false;
+        this.cdr.markForCheck();
       }
     });
   }
@@ -579,7 +594,7 @@ export class AjustesComponent implements OnInit, OnDestroy {
     if (ids.length === 0) return;
     const n = ids.length;
     const okDel = confirm(
-      `¿Eliminar ${n} ${n === 1 ? 'movimiento' : 'movimientos'} de «${cuentaKey}»? Esta acción no se puede deshacer.`
+      `¿Eliminar ${n} ${n === 1 ? 'movimiento' : 'movimientos'} de «${cuentaKey}»? Irán a la papelera y no se volverán a importar.`
     );
     if (!okDel) return;
     void this.runBulkDeleteIds(ids);
@@ -647,11 +662,11 @@ export class AjustesComponent implements OnInit, OnDestroy {
       const n = res.updated ?? updatedIds.length;
       this.bulkResultMessage = n === 1 ? '1 movimiento actualizado.' : `${n} movimientos actualizados.`;
       this.reconcileDraftSubcategories();
-      this.transactionService.dataRefresh$.next();
     } catch (err: any) {
       this.bulkBarError = err?.error?.detail || 'Error al actualizar categorías';
     } finally {
       this.bulkBusy = false;
+      this.cdr.markForCheck();
     }
   }
 
@@ -675,11 +690,11 @@ export class AjustesComponent implements OnInit, OnDestroy {
       const n = res.deleted ?? deletedIds.length;
       this.bulkResultMessage =
         n === 0 ? 'Ningún movimiento eliminado.' : n === 1 ? '1 movimiento eliminado.' : `${n} movimientos eliminados.`;
-      if (n > 0) this.transactionService.dataRefresh$.next();
     } catch (err: any) {
       this.bulkBarError = err?.error?.detail || 'Error al eliminar';
     } finally {
       this.bulkBusy = false;
+      this.cdr.markForCheck();
     }
   }
 
@@ -816,7 +831,7 @@ export class AjustesComponent implements OnInit, OnDestroy {
         delete this.draftSubcategoriaCustom[draftKey];
         this.lastSavedId = t.id || null;
         this.lastSaveMessage = 'Cambios guardados';
-        this.transactionService.dataRefresh$.next();
+        this.cdr.markForCheck();
       },
       error: (err) => {
         console.error('[Ajustes] error saveCategory', err);
@@ -824,8 +839,100 @@ export class AjustesComponent implements OnInit, OnDestroy {
         this.savingKeys.delete(key);
         this.lastSavedId = t.id || null;
         this.lastSaveMessage = 'Error al guardar';
+        this.cdr.markForCheck();
       }
     });
+  }
+
+  toggleTrash(): void {
+    this.trashOpen = !this.trashOpen;
+    if (this.trashOpen) this.loadTrash();
+  }
+
+  loadTrash(): void {
+    this.trashLoading = true;
+    this.trashError = null;
+    this.transactionService.getDeletedTransactions().subscribe({
+      next: (res) => {
+        this.trashItems = Array.isArray(res?.data) ? res.data : [];
+        this.trashSelected = {};
+        this.trashLoading = false;
+        this.cdr.markForCheck();
+      },
+      error: (err) => {
+        this.trashError = err.error?.detail || 'Error al cargar la papelera';
+        this.trashLoading = false;
+        this.cdr.markForCheck();
+      },
+    });
+  }
+
+  get trashSelectedIds(): number[] {
+    return Object.keys(this.trashSelected).map(Number).filter((id) => this.trashSelected[id]);
+  }
+
+  isTrashSelected(t: Transaction): boolean {
+    return t.id != null && this.trashSelected[t.id] === true;
+  }
+
+  toggleTrashSelect(t: Transaction): void {
+    if (t.id == null) return;
+    const next = { ...this.trashSelected };
+    if (next[t.id]) delete next[t.id];
+    else next[t.id] = true;
+    this.trashSelected = next;
+  }
+
+  toggleTrashSelectAll(): void {
+    if (this.trashSelectedIds.length === this.trashItems.length) {
+      this.trashSelected = {};
+      return;
+    }
+    const next: Record<number, true> = {};
+    for (const t of this.trashItems) if (t.id != null) next[t.id] = true;
+    this.trashSelected = next;
+  }
+
+  async restoreTrashSelected(): Promise<void> {
+    const ids = this.trashSelectedIds;
+    if (!ids.length) return;
+    this.trashBusy = true;
+    this.trashError = null;
+    try {
+      const res = await firstValueFrom(this.transactionService.restoreTransactions(ids));
+      const done = new Set(res.restored_ids || []);
+      this.trashItems = this.trashItems.filter((t) => t.id == null || !done.has(t.id));
+      this.trashSelected = {};
+    } catch (err: any) {
+      this.trashError = err?.error?.detail || 'Error al restaurar';
+    } finally {
+      this.trashBusy = false;
+      this.cdr.markForCheck();
+    }
+  }
+
+  async purgeTrashSelected(): Promise<void> {
+    const ids = this.trashSelectedIds;
+    if (!ids.length) return;
+    const n = ids.length;
+    const ok = confirm(
+      `¿Eliminar definitivamente ${n} ${n === 1 ? 'movimiento' : 'movimientos'}? ` +
+        'Si vuelves a subir el mismo extracto, se importarán de nuevo.'
+    );
+    if (!ok) return;
+    this.trashBusy = true;
+    this.trashError = null;
+    try {
+      const res = await firstValueFrom(this.transactionService.purgeTransactions(ids));
+      const done = new Set(res.purged_ids || []);
+      this.trashItems = this.trashItems.filter((t) => t.id == null || !done.has(t.id));
+      this.trashSelected = {};
+    } catch (err: any) {
+      this.trashError = err?.error?.detail || 'Error al eliminar';
+    } finally {
+      this.trashBusy = false;
+      this.cdr.markForCheck();
+    }
   }
 
   toggleCategory(categoria: string): void {
@@ -886,11 +993,12 @@ export class AjustesComponent implements OnInit, OnDestroy {
         delete this.draftSubcategoria[key];
         this.deletingEdit = false;
         this.closeEditModal();
-        this.transactionService.dataRefresh$.next();
+        this.cdr.markForCheck();
       },
       error: (err) => {
         this.editError = err.error?.detail || 'Error al eliminar';
         this.deletingEdit = false;
+        this.cdr.markForCheck();
       }
     });
   }
@@ -920,11 +1028,12 @@ export class AjustesComponent implements OnInit, OnDestroy {
         if (descripcion !== undefined) tx.descripcion = descripcion;
         this.savingEdit = false;
         this.closeEditModal();
-        this.transactionService.dataRefresh$.next();
+        this.cdr.markForCheck();
       },
       error: (err) => {
         this.editError = err.error?.detail || 'Error al guardar';
         this.savingEdit = false;
+        this.cdr.markForCheck();
       }
     });
   }

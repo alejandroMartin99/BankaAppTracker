@@ -13,6 +13,9 @@ python-dotenv==1.0.1
 pydantic-settings==2.1.0
 pyyaml>=6.0
 
+# Auth (verificación local de JWT de Supabase, RS256/ES256 vía JWKS)
+PyJWT[crypto]==2.10.1
+
 # Excel
-pandas
-openpyxl
+pandas==2.3.3
+openpyxl==3.1.5

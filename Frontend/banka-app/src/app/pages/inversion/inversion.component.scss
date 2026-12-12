@@ -12,17 +12,17 @@
 
 .inversion-page {
   padding-bottom: 16px;
-  font-size: 11px;
+  font-size: var(--text-xs);
   max-width: 100%;
   overflow-x: hidden;
   min-width: 0;
 }
 
 .section-title {
-  font-size: 10px;
-  font-weight: 600;
+  font-size: var(--text-xs);
+  font-weight: var(--weight-semibold);
   text-transform: uppercase;
-  letter-spacing: 0.07em;
+  letter-spacing: var(--tracking-caps);
   color: var(--color-text-muted);
   margin: 0 0 10px 0;
 }
@@ -56,8 +56,8 @@
   border: 1px solid var(--color-border);
   background: var(--color-surface, #fff);
   color: var(--color-text-muted);
-  font-size: 10px;
-  font-weight: 600;
+  font-size: var(--text-2xs);
+  font-weight: var(--weight-semibold);
   font-style: normal;
   font-family: inherit;
   line-height: 1;
@@ -81,7 +81,7 @@
 }
 
 .detalle-info-help__summary:focus-visible {
-  box-shadow: 0 0 0 2px var(--color-accent, #2563eb);
+  box-shadow: 0 0 0 2px var(--color-accent, var(--color-accent));
 }
 
 .detalle-info-help__panel {
@@ -96,8 +96,8 @@
   border: 1px solid var(--color-border);
   background: var(--color-surface, #fff);
   box-shadow: 0 8px 20px rgba(15, 23, 42, 0.12);
-  font-size: 10px;
-  font-weight: 400;
+  font-size: var(--text-2xs);
+  font-weight: var(--weight-regular);
   line-height: 1.4;
   text-align: left;
   text-transform: none;
@@ -138,7 +138,7 @@
   align-items: center;
   gap: 4px;
   padding: 4px 6px 4px 8px;
-  font-size: 10px;
+  font-size: var(--text-2xs);
   font-variant-numeric: tabular-nums;
   border: 1px solid var(--color-border);
   border-radius: 4px;
@@ -151,7 +151,7 @@
   border: none;
   background: transparent;
   color: var(--color-text-muted);
-  font-size: 14px;
+  font-size: var(--text-base);
   line-height: 1;
   cursor: pointer;
   border-radius: 2px;
@@ -174,7 +174,7 @@
   min-width: 140px;
   max-width: 220px;
   padding: 6px 10px;
-  font-size: 11px;
+  font-size: var(--text-xs);
   font-family: var(--font-sans);
   border: 1px solid var(--color-border);
   border-radius: 4px;
@@ -184,8 +184,8 @@
 
 .btn-add-isin {
   padding: 6px 12px;
-  font-size: 10px;
-  font-weight: 600;
+  font-size: var(--text-2xs);
+  font-weight: var(--weight-semibold);
   font-family: var(--font-sans);
   border: 1px solid var(--color-text);
   border-radius: 4px;
@@ -201,13 +201,13 @@
 
 .fund-error {
   margin: 8px 0 0 0;
-  font-size: 10px;
-  color: #b91c1c;
+  font-size: var(--text-2xs);
+  color: var(--color-negative);
 }
 
 .watchlist-loading {
   margin: 8px 0 0 0;
-  font-size: 10px;
+  font-size: var(--text-2xs);
   color: var(--color-text-muted);
 }
 
@@ -219,8 +219,8 @@
 
 .chip {
   padding: 6px 12px;
-  font-size: 11px;
-  font-weight: 600;
+  font-size: var(--text-xs);
+  font-weight: var(--weight-semibold);
   font-family: var(--font-sans);
   border: 1px solid color-mix(in srgb, var(--color-text) 12%, transparent);
   border-radius: 999px;
@@ -255,7 +255,7 @@
 
 .hint {
   margin: 10px 0 0 0;
-  font-size: 10px;
+  font-size: var(--text-2xs);
   color: var(--color-text-muted);
   line-height: 1.45;
 }
@@ -268,8 +268,8 @@
   display: inline-block;
   margin-top: 6px;
   padding: 5px 10px;
-  font-size: 10px;
-  font-weight: 600;
+  font-size: var(--text-2xs);
+  font-weight: var(--weight-semibold);
   font-family: var(--font-sans);
   border: 1px solid var(--color-border);
   border-radius: 4px;
@@ -293,13 +293,13 @@
 
 .error-card p {
   margin: 0 0 12px 0;
-  font-size: 12px;
+  font-size: var(--text-sm);
 }
 
 .btn-retry {
   padding: 8px 16px;
-  font-size: 12px;
-  font-weight: 500;
+  font-size: var(--text-sm);
+  font-weight: var(--weight-medium);
   font-family: var(--font-sans);
   background: var(--color-text);
   color: var(--color-bg);
@@ -346,8 +346,8 @@
   border-radius: 999px;
   background: var(--color-bg);
   color: var(--color-text-secondary);
-  font-size: 11px;
-  font-weight: 600;
+  font-size: var(--text-xs);
+  font-weight: var(--weight-semibold);
   font-family: var(--font-sans);
   line-height: 1.2;
   text-align: center;
@@ -369,7 +369,7 @@
 .chart-empty {
   padding: 20px 12px;
   text-align: center;
-  font-size: 11px;
+  font-size: var(--text-xs);
   color: var(--color-text-muted);
   line-height: 1.45;
   background: var(--color-bg);
@@ -393,13 +393,13 @@
 
 .chart-title {
   margin: 0;
-  font-size: 12px;
-  font-weight: 600;
+  font-size: var(--text-sm);
+  font-weight: var(--weight-semibold);
   color: var(--color-text);
 }
 
 .chart-meta {
-  font-size: 10px;
+  font-size: var(--text-2xs);
   color: var(--color-text-muted);
 }
 
@@ -496,8 +496,8 @@
   border-radius: 0;
   background: transparent;
   color: var(--color-text);
-  font-size: 11px;
-  font-weight: 600;
+  font-size: var(--text-xs);
+  font-weight: var(--weight-semibold);
   font-family: var(--font-sans);
   line-height: 1.25;
   cursor: pointer;
@@ -515,7 +515,7 @@
 
 .chart-filter-bar__chev {
   flex: 0 0 auto;
-  font-size: 10px;
+  font-size: var(--text-2xs);
   line-height: 1;
   opacity: 0.85;
   pointer-events: none;
@@ -543,8 +543,8 @@
   background: transparent;
   list-style: none;
   color: var(--color-text);
-  font-size: 11px;
-  font-weight: 600;
+  font-size: var(--text-xs);
+  font-weight: var(--weight-semibold);
   font-family: var(--font-sans);
   box-sizing: border-box;
 }
@@ -626,7 +626,7 @@
 
 .chart-toolbar-select {
   padding: 5px 8px;
-  font-size: 11px;
+  font-size: var(--text-xs);
   font-family: var(--font-sans);
   border: 1px solid var(--color-border);
   border-radius: 4px;
@@ -636,7 +636,7 @@
 
 .chart-dd {
   position: relative;
-  font-size: 11px;
+  font-size: var(--text-xs);
 
   &--fondos .chart-dd-body {
     left: auto;
@@ -656,7 +656,7 @@
   border-radius: 4px;
   background: var(--color-bg);
   color: var(--color-text-secondary);
-  font-weight: 500;
+  font-weight: var(--weight-medium);
   font-family: var(--font-sans);
 
   &::-webkit-details-marker {
@@ -666,7 +666,7 @@
   &::after {
     content: '▾';
     margin-left: 6px;
-    font-size: 9px;
+    font-size: var(--text-2xs);
     opacity: 0.7;
   }
 }
@@ -748,7 +748,7 @@
   border: 1px solid var(--color-border-light);
   border-radius: 4px;
   background: var(--color-bg);
-  font-size: 11px;
+  font-size: var(--text-xs);
   font-family: var(--font-sans);
   cursor: pointer;
   text-align: left;
@@ -775,8 +775,8 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  font-size: 10px;
-  font-weight: 700;
+  font-size: var(--text-2xs);
+  font-weight: var(--weight-semibold);
   line-height: 1;
   color: transparent;
 
@@ -809,8 +809,8 @@
   width: 100%;
   margin-top: 8px;
   padding: 6px 8px;
-  font-size: 10px;
-  font-weight: 600;
+  font-size: var(--text-2xs);
+  font-weight: var(--weight-semibold);
   font-family: var(--font-sans);
   border: 1px dashed var(--color-border);
   border-radius: 4px;
@@ -830,7 +830,7 @@
   gap: 6px;
   padding: 4px 3px;
   margin-bottom: 2px;
-  font-size: 10px;
+  font-size: var(--text-2xs);
   cursor: pointer;
   color: var(--color-text);
 
@@ -872,8 +872,8 @@
   outline: none;
   color: var(--color-text) !important;
   opacity: 1 !important;
-  font-size: 11px;
-  font-weight: 500;
+  font-size: var(--text-xs);
+  font-weight: var(--weight-medium);
 }
 
 .chart-dd--fondos .chart-dd-check.chart-dd-check--fondo-row:hover {
@@ -882,7 +882,7 @@
 }
 
 .chart-dd--fondos .chart-dd-check.chart-dd-check--fondo-row:focus-visible {
-  outline: 2px solid var(--color-accent, #2563eb);
+  outline: 2px solid var(--color-accent, var(--color-accent));
   outline-offset: 2px;
   border-radius: 2px;
 }
@@ -899,7 +899,7 @@
   color: var(--color-text) !important;
   -webkit-text-fill-color: var(--color-text) !important;
   opacity: 1 !important;
-  font-weight: 500;
+  font-weight: var(--weight-medium);
 }
 
 .chart-dd--fondos .chart-dd-check.chart-dd-check--fondo-row input[type='checkbox'] {
@@ -948,7 +948,7 @@
 .chart-svg .chart-y-label {
   fill: var(--color-text-muted);
   font-size: 2.35px;
-  font-weight: 500;
+  font-weight: var(--weight-medium);
   font-family: var(--font-sans);
   font-variant-numeric: tabular-nums;
   paint-order: stroke fill;
@@ -958,7 +958,7 @@
 }
 
 .chart-svg .chart-crosshair {
-  stroke: #3b82f6;
+  stroke: var(--color-accent);
   stroke-width: 0.45;
   opacity: 0.9;
   vector-effect: non-scaling-stroke;
@@ -979,21 +979,21 @@
   font-size: 2.28px;
   font-family: var(--font-sans);
   font-variant-numeric: tabular-nums;
-  font-weight: 400;
+  font-weight: var(--weight-regular);
   vector-effect: non-scaling-stroke;
 }
 
 .chart-svg .chart-tip-callout-label {
-  font-weight: 400;
+  font-weight: var(--weight-regular);
 }
 
 .chart-svg .chart-tip-callout-fund-name {
   fill: #0f172a;
-  font-weight: 400;
+  font-weight: var(--weight-regular);
 }
 
 .chart-svg .chart-tip-callout-pct {
-  font-weight: 400;
+  font-weight: var(--weight-regular);
 }
 
 .chart-svg .chart-x-tick {
@@ -1005,7 +1005,7 @@
 .chart-svg .chart-x-label {
   fill: var(--color-text-muted);
   font-size: 2.35px;
-  font-weight: 500;
+  font-weight: var(--weight-medium);
   font-family: var(--font-sans);
   font-variant-numeric: tabular-nums;
   paint-order: stroke fill;
@@ -1017,7 +1017,7 @@
 .chart-svg .chart-xhair-date {
   fill: var(--color-text-secondary);
   font-size: 2.4px;
-  font-weight: 600;
+  font-weight: var(--weight-semibold);
   font-family: var(--font-sans);
   font-variant-numeric: tabular-nums;
   paint-order: stroke fill;
@@ -1051,7 +1051,7 @@
 .bench-table {
   width: 100%;
   border-collapse: collapse;
-  font-size: 10px;
+  font-size: var(--text-2xs);
   min-width: 0;
 }
 
@@ -1064,11 +1064,11 @@
 }
 
 .bench-table th {
-  font-weight: 600;
+  font-weight: var(--weight-semibold);
   color: var(--color-text-muted);
   text-transform: uppercase;
-  letter-spacing: 0.04em;
-  font-size: 9px;
+  letter-spacing: var(--tracking-caps);
+  font-size: var(--text-2xs);
   background: var(--color-bg);
 }
 
@@ -1090,11 +1090,11 @@
 .bench-table--detalle .detail-group-row td {
   background: var(--color-bg);
   color: var(--color-text);
-  font-size: 9px;
-  font-weight: 600;
+  font-size: var(--text-2xs);
+  font-weight: var(--weight-semibold);
   font-family: var(--font-sans);
   text-transform: uppercase;
-  letter-spacing: 0.06em;
+  letter-spacing: var(--tracking-caps);
   border-bottom: 1px solid var(--color-border);
   padding: 10px 10px 8px;
 }
@@ -1153,8 +1153,8 @@
   text-align: left;
   text-transform: none;
   letter-spacing: 0.02em;
-  font-size: 10px;
-  font-weight: 600;
+  font-size: var(--text-2xs);
+  font-weight: var(--weight-semibold);
   color: var(--color-text-muted);
 }
 
@@ -1168,8 +1168,8 @@
   text-align: center;
   text-transform: none;
   letter-spacing: 0.02em;
-  font-size: 10px;
-  font-weight: 600;
+  font-size: var(--text-2xs);
+  font-weight: var(--weight-semibold);
   color: var(--color-text-muted);
 }
 
@@ -1186,8 +1186,8 @@
   align-items: center;
   justify-content: center;
   gap: 0;
-  font-size: 9px;
-  font-weight: 600;
+  font-size: var(--text-2xs);
+  font-weight: var(--weight-semibold);
   letter-spacing: 0.02em;
 }
 
@@ -1209,11 +1209,11 @@
   text-align: right;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
-  font-size: 10px;
+  font-size: var(--text-2xs);
 }
 
 .cell-stat .pct {
-  font-weight: 600;
+  font-weight: var(--weight-semibold);
 }
 
 .cell-pct {
@@ -1221,7 +1221,7 @@
 }
 
 .cell-name-inner {
-  font-weight: 500;
+  font-weight: var(--weight-medium);
   color: var(--color-text);
   line-height: 1.35;
   white-space: normal;
@@ -1268,28 +1268,28 @@
 }
 
 .bench-table--detalle .cell-name-trigger:focus-visible {
-  outline: 2px solid var(--color-accent, #2563eb);
+  outline: 2px solid var(--color-accent, var(--color-accent));
   outline-offset: 2px;
   border-radius: 4px;
 }
 
 .pct {
-  font-weight: 600;
+  font-weight: var(--weight-semibold);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
 
 .pct--pos {
-  color: #16a34a;
+  color: var(--color-positive);
 }
 
 .pct--neg {
-  color: #b91c1c;
+  color: var(--color-negative);
 }
 
 .pct--na {
   color: var(--color-text-muted);
-  font-weight: 500;
+  font-weight: var(--weight-medium);
 }
 
 .errors-block {
@@ -1302,17 +1302,17 @@
 
 .errors-title {
   margin: 0 0 8px 0;
-  font-size: 10px;
-  font-weight: 600;
+  font-size: var(--text-xs);
+  font-weight: var(--weight-semibold);
   color: var(--color-text-muted);
   text-transform: uppercase;
-  letter-spacing: 0.05em;
+  letter-spacing: var(--tracking-caps);
 }
 
 .errors-list {
   margin: 0;
   padding-left: 16px;
-  font-size: 10px;
+  font-size: var(--text-2xs);
   color: var(--color-text-secondary);
   line-height: 1.5;
 }
@@ -1320,7 +1320,7 @@
 .empty-state {
   padding: 32px 16px;
   text-align: center;
-  font-size: 12px;
+  font-size: var(--text-sm);
   color: var(--color-text-muted);
 }
 
@@ -1370,8 +1370,8 @@
 
 .fund-detail-heading {
   margin: 0;
-  font-size: 15px;
-  font-weight: 600;
+  font-size: var(--text-base);
+  font-weight: var(--weight-semibold);
   line-height: 1.3;
   padding-right: 8px;
 }
@@ -1385,7 +1385,7 @@
   border-radius: 8px;
   background: transparent;
   color: var(--color-text-muted);
-  font-size: 22px;
+  font-size: var(--text-lg);
   line-height: 1;
   cursor: pointer;
 }
@@ -1398,7 +1398,7 @@
 .fund-detail-body {
   padding: 12px 16px 18px;
   overflow: auto;
-  font-size: 11px;
+  font-size: var(--text-xs);
   line-height: 1.45;
 }
 
@@ -1409,7 +1409,7 @@
 
 .fund-detail-err {
   margin: 8px 0;
-  color: #b91c1c;
+  color: var(--color-negative);
 }
 
 .fund-detail-warn {
@@ -1432,8 +1432,8 @@
   display: inline-block;
   padding: 3px 8px;
   border-radius: 999px;
-  font-size: 9px;
-  font-weight: 500;
+  font-size: var(--text-2xs);
+  font-weight: var(--weight-medium);
   background: var(--color-bg);
   color: var(--color-text-secondary);
   border: 1px solid var(--color-border-light);
@@ -1443,16 +1443,16 @@
 
 .fund-meta-chip--cache {
   background: #ecfdf5;
-  color: #047857;
-  border-color: #a7f3d0;
+  color: var(--color-positive);
+  border-color: var(--color-positive-soft);
 }
 
 .fund-detail-sub {
   margin: 16px 0 8px;
-  font-size: 10px;
-  font-weight: 600;
+  font-size: var(--text-2xs);
+  font-weight: var(--weight-semibold);
   text-transform: uppercase;
-  letter-spacing: 0.05em;
+  letter-spacing: var(--tracking-caps);
   color: var(--color-text-muted);
 }
 
@@ -1466,8 +1466,8 @@
 
 .fund-detail-inline-title {
   margin: 10px 0 4px;
-  font-size: 10px;
-  font-weight: 600;
+  font-size: var(--text-2xs);
+  font-weight: var(--weight-semibold);
   color: var(--color-text-secondary);
 }
 
@@ -1501,7 +1501,7 @@
   grid-template-columns: minmax(0, 1fr) minmax(56px, 42%) minmax(3.2rem, auto);
   align-items: center;
   gap: 6px 8px;
-  font-size: 9px;
+  font-size: var(--text-2xs);
   line-height: 1.2;
 }
 
@@ -1531,7 +1531,7 @@
 .fund-sector-bar-pct {
   text-align: right;
   font-variant-numeric: tabular-nums;
-  font-weight: 600;
+  font-weight: var(--weight-semibold);
   color: var(--color-text);
   white-space: nowrap;
 }
@@ -1546,7 +1546,7 @@
   width: 100%;
   border-collapse: collapse;
   margin-bottom: 4px;
-  font-size: 10px;
+  font-size: var(--text-2xs);
 }
 
 .fund-kv-table th,
@@ -1559,7 +1559,7 @@
 
 .fund-kv-table th {
   width: 38%;
-  font-weight: 500;
+  font-weight: var(--weight-medium);
   color: var(--color-text-muted);
   word-break: break-word;
 }
@@ -1568,7 +1568,7 @@
   width: 100%;
   border-collapse: collapse;
   margin-bottom: 8px;
-  font-size: 10px;
+  font-size: var(--text-2xs);
 }
 
 .fund-data-table th,
@@ -1580,7 +1580,7 @@
 }
 
 .fund-data-table th {
-  font-weight: 600;
+  font-weight: var(--weight-semibold);
   color: var(--color-text-muted);
   white-space: nowrap;
 }

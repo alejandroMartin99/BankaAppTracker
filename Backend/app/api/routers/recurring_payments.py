@@ -24,7 +24,7 @@ class RecurringPaymentDismissBody(BaseModel):
     summary="Pagos mensuales recurrentes detectados (estado automático por mes)",
     response_model=Dict[str, Any],
 )
-async def get_recurring_payments(
+def get_recurring_payments(
     month: Optional[str] = None,
     user: dict = Depends(get_current_user),
 ) -> Dict[str, Any]:
@@ -44,7 +44,7 @@ async def get_recurring_payments(
     summary="Histórico mensual de un patrón recurrente",
     response_model=Dict[str, Any],
 )
-async def get_recurring_payment_history(
+def get_recurring_payment_history(
     pattern_key: str,
     user: dict = Depends(get_current_user),
 ) -> Dict[str, Any]:
@@ -67,7 +67,7 @@ async def get_recurring_payment_history(
     summary="Ocultar un patrón recurrente (falso positivo)",
     response_model=Dict[str, Any],
 )
-async def dismiss_recurring_payment(
+def dismiss_recurring_payment(
     body: RecurringPaymentDismissBody,
     user: dict = Depends(get_current_user),
 ) -> Dict[str, Any]:

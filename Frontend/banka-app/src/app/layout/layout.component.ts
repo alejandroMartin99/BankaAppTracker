@@ -1,4 +1,4 @@
-import { Component, OnInit, OnDestroy, AfterViewInit, ElementRef, ViewChild, NgZone, ChangeDetectorRef } from '@angular/core';
+import { ChangeDetectionStrategy, Component, OnInit, OnDestroy, AfterViewInit, ElementRef, ViewChild, NgZone, ChangeDetectorRef } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { NavigationEnd, RouterModule, Router } from '@angular/router';
@@ -19,7 +19,8 @@ type UploadStatus = 'idle' | 'uploading' | 'success' | 'error';
   standalone: true,
   imports: [CommonModule, FormsModule, RouterModule, BackendLoaderComponent],
   templateUrl: './layout.component.html',
-  styleUrl: './layout.component.scss'
+  styleUrl: './layout.component.scss',
+  changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class LayoutComponent implements OnInit, AfterViewInit, OnDestroy {
   @ViewChild('bottomNav') bottomNav?: ElementRef<HTMLElement>;
@@ -152,6 +153,7 @@ export class LayoutComponent implements OnInit, AfterViewInit, OnDestroy {
       .subscribe(() => {
         this.navCompact = false;
         this.lastScrollTop = this.mainContent?.nativeElement.scrollTop ?? 0;
+        this.cdr.markForCheck();
       });
   }
 
@@ -166,6 +168,7 @@ export class LayoutComponent implements OnInit, AfterViewInit, OnDestroy {
     this.transactionService.countOtherCategoryTransactions().subscribe({
       next: (n) => {
         this.otherCategoryCount = n;
+        this.cdr.markForCheck();
       },
     });
   }
@@ -339,6 +342,7 @@ export class LayoutComponent implements OnInit, AfterViewInit, OnDestroy {
     if (error) {
       this.profileError = error.message || 'No se han podido guardar los cambios de perfil.';
     }
+    this.cdr.markForCheck();
   }
 
   onAvatarFileSelected(event: Event): void {
@@ -401,6 +405,7 @@ export class LayoutComponent implements OnInit, AfterViewInit, OnDestroy {
       this.avatarUploadError = e?.message || 'Error al procesar la imagen.';
     } finally {
       this.avatarUploading = false;
+      this.cdr.markForCheck();
     }
   }
 
@@ -416,11 +421,13 @@ export class LayoutComponent implements OnInit, AfterViewInit, OnDestroy {
           this.accountDraftName[acc.id] = acc.display_name;
         }
         this.accountsLoading = false;
+        this.cdr.markForCheck();
       },
       error: (err) => {
         console.error('[Layout] error loadAccounts', err);
         this.accountsError = err.error?.detail || 'Error al cargar cuentas';
         this.accountsLoading = false;
+        this.cdr.markForCheck();
       }
     });
   }
@@ -478,12 +485,14 @@ export class LayoutComponent implements OnInit, AfterViewInit, OnDestroy {
         this.editingAccountId = null;
         this.renamePendingAccount = null;
         this.renamePendingName = '';
-        this.transactionService.dataRefresh$.next();
+        this.transactionService.notifyDataChanged();
+        this.cdr.markForCheck();
       },
       error: (err) => {
         console.error('[Layout] error updateAccountName', err);
         this.accountsError = err.error?.detail || 'Error al guardar nombre de cuenta';
         this.savingAccountId = null;
+        this.cdr.markForCheck();
       }
     });
   }
@@ -515,6 +524,7 @@ export class LayoutComponent implements OnInit, AfterViewInit, OnDestroy {
         this.uploadSummary = res.summary ?? null;
         this.uploadMessage = this.buildSuccessMessage(res);
         this.scheduleToastDismiss();
+        this.cdr.markForCheck();
       },
       error: (err) => {
         input.value = '';
@@ -523,6 +533,7 @@ export class LayoutComponent implements OnInit, AfterViewInit, OnDestroy {
         this.uploadSummary = null;
         this.uploadMessage = err.error?.detail || 'No se pudo conectar con el servidor. Comprueba que el backend esté en marcha.';
         this.scheduleToastDismiss();
+        this.cdr.markForCheck();
       }
     });
   }
@@ -552,6 +563,7 @@ export class LayoutComponent implements OnInit, AfterViewInit, OnDestroy {
       this.uploadSourceType = null;
       this.uploadSummary = null;
       this.toastTimeout = null;
+      this.cdr.markForCheck();
     }, 5000);
   }
 

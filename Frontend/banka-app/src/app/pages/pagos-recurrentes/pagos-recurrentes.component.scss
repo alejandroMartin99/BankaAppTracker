@@ -2,21 +2,21 @@
   padding-bottom: 16px;
   max-width: 100%;
   min-width: 0;
-  font-size: 11px;
+  font-size: var(--text-xs);
 }
 
 .rec-month-label {
   margin: 0 0 12px;
-  font-weight: 600;
+  font-weight: var(--weight-semibold);
   font-size: 0.82rem;
   color: var(--color-text-secondary);
 }
 
 .rec-section-title {
-  font-size: 10px;
-  font-weight: 600;
+  font-size: var(--text-xs);
+  font-weight: var(--weight-semibold);
   text-transform: uppercase;
-  letter-spacing: 0.07em;
+  letter-spacing: var(--tracking-caps);
   color: var(--color-text-muted);
   margin: 14px 0 6px;
 }
@@ -32,7 +32,7 @@
 }
 
 .rec-err {
-  color: var(--color-negative, #dc2626);
+  color: var(--color-negative, var(--color-negative));
   font-size: 0.78rem;
 }
 
@@ -111,18 +111,20 @@
 }
 
 .rec-row-name {
-  font-weight: 600;
-  font-size: 12px;
+  font-weight: var(--weight-semibold);
+  font-size: var(--text-sm);
   color: var(--color-text);
 }
 
 .rec-row-meta {
-  font-size: 10px;
+  font-size: var(--text-2xs);
   color: var(--color-text-muted);
 }
 
 .rec-amount {
-  font-weight: 600;
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  font-weight: var(--weight-semibold);
   color: var(--color-text-secondary);
 }
 
@@ -136,26 +138,26 @@
 
 .rec-badge {
   flex-shrink: 0;
-  font-size: 9px;
-  font-weight: 700;
+  font-size: var(--text-2xs);
+  font-weight: var(--weight-semibold);
   text-transform: uppercase;
   padding: 2px 5px;
   border-radius: 3px;
-  background: color-mix(in srgb, var(--color-warning, #ca8a04) 18%, transparent);
-  color: var(--color-warning, #ca8a04);
+  background: color-mix(in srgb, var(--color-warning, var(--color-warning)) 18%, transparent);
+  color: var(--color-warning, var(--color-warning));
 }
 
 .rec-badge--paid {
-  background: color-mix(in srgb, var(--color-positive, #16a34a) 20%, transparent);
-  color: var(--color-positive, #16a34a);
+  background: color-mix(in srgb, var(--color-positive, var(--color-positive)) 20%, transparent);
+  color: var(--color-positive, var(--color-positive));
 }
 
 .rec-row--income .rec-amount {
-  color: var(--color-positive, #16a34a);
+  color: var(--color-positive, var(--color-positive));
 }
 
 .rec-tick {
-  font-weight: 800;
+  font-weight: var(--weight-semibold);
 }
 
 .rec-chart-dot {
@@ -204,8 +206,8 @@
 
 .rec-modal-title {
   margin: 0;
-  font-size: 16px;
-  font-weight: 700;
+  font-size: var(--text-md);
+  font-weight: var(--weight-semibold);
   color: var(--color-text);
   letter-spacing: -0.01em;
 }
@@ -220,12 +222,12 @@
   height: 20px;
   padding: 0 8px;
   border-radius: 999px;
-  background: color-mix(in srgb, var(--color-primary, #3b82f6) 12%, transparent);
-  border: 1px solid color-mix(in srgb, var(--color-primary, #3b82f6) 28%, transparent);
+  background: color-mix(in srgb, var(--color-primary, var(--color-accent)) 12%, transparent);
+  border: 1px solid color-mix(in srgb, var(--color-primary, var(--color-accent)) 28%, transparent);
   color: var(--color-text-secondary);
-  font-size: 10px;
-  font-weight: 700;
-  letter-spacing: 0.04em;
+  font-size: var(--text-2xs);
+  font-weight: var(--weight-semibold);
+  letter-spacing: var(--tracking-caps);
   text-transform: uppercase;
 }
 
@@ -252,9 +254,9 @@
 }
 
 .rec-modal-cuenta-label {
-  font-size: 11px;
+  font-size: var(--text-xs);
   color: var(--color-text-muted);
-  font-weight: 600;
+  font-weight: var(--weight-semibold);
 }
 
 .rec-modal-cuenta-chip {
@@ -265,8 +267,8 @@
   border-radius: 999px;
   background: color-mix(in srgb, var(--color-text) 8%, transparent);
   color: var(--color-text);
-  font-size: 11px;
-  font-weight: 700;
+  font-size: var(--text-xs);
+  font-weight: var(--weight-semibold);
 }
 
 .rec-chart-block {
@@ -293,14 +295,14 @@
 }
 
 .rec-chart-title {
-  font-size: 11px;
-  font-weight: 700;
+  font-size: var(--text-xs);
+  font-weight: var(--weight-semibold);
   color: var(--color-text);
 }
 
 .rec-chart-count {
-  font-size: 10px;
-  font-weight: 600;
+  font-size: var(--text-2xs);
+  font-weight: var(--weight-semibold);
   color: var(--color-text-muted);
 }
 
@@ -308,7 +310,7 @@
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  font-size: 9px;
+  font-size: var(--text-2xs);
   color: var(--color-text-muted);
   text-align: right;
   padding: 2px 0;
@@ -339,7 +341,7 @@
   display: flex;
   justify-content: space-between;
   margin-top: 4px;
-  font-size: 9px;
+  font-size: var(--text-2xs);
   color: var(--color-text-muted);
 }
 
@@ -358,9 +360,9 @@
   gap: 8px;
   align-items: center;
   padding: 7px 10px;
-  font-size: 9px;
+  font-size: var(--text-2xs);
   text-transform: uppercase;
-  letter-spacing: 0.05em;
+  letter-spacing: var(--tracking-caps);
   color: var(--color-text-muted);
   background: var(--color-bg);
   border-bottom: 1px solid var(--color-border-light);
@@ -373,7 +375,7 @@
   align-items: center;
   padding: 9px 10px;
   border-bottom: 1px solid var(--color-border-light);
-  font-size: 11px;
+  font-size: var(--text-xs);
 
   &:last-child {
     border-bottom: 0;
@@ -386,13 +388,15 @@
 }
 
 .rec-history-amount {
-  font-weight: 600;
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  font-weight: var(--weight-semibold);
   color: var(--color-text);
   font-variant-numeric: tabular-nums;
 }
 
 .rec-history-cuenta {
-  font-size: 10px;
+  font-size: var(--text-2xs);
   color: var(--color-text-muted);
   text-align: right;
 }

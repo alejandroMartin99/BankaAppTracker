@@ -79,11 +79,14 @@ export class TransactionService {
    private accountsUrl = `${this.apiUrl}/GET/accounts`;
   private uploadUrl = `${this.apiUrl}/upload/Transactions`;
 
-  /** Emitido tras subir archivo para refrescar datos */
+  /**
+   * Avisa a las pantallas de que recalculen. No vacía la caché: quien invalida datos del servidor
+   * usa `notifyDataChanged()`; las mutaciones locales parchean el snapshot y luego emiten.
+   */
   readonly dataRefresh$ = new Subject<void>();
 
   /**
-   * Snapshot completo del GET /transactions (sin filtros). El backend devuelve hasta 10k filas recientes.
+   * Snapshot completo del GET /transactions (sin filtros; solo activas, sin papelera).
    * Filtros por fecha y paginación se aplican en cliente sobre esta copia.
    */
   private transactionsSnapshot: { body: TransactionResponse; storedAt: number } | null = null;
@@ -94,9 +97,7 @@ export class TransactionService {
   /** Evita peticiones duplicadas al cargar el snapshot completo. */
   private inflightTransactions$: Observable<TransactionResponse> | null = null;
 
-  constructor(private http: HttpClient) {
-    this.dataRefresh$.subscribe(() => this.clearTransactionsCache());
-  }
+  constructor(private http: HttpClient) {}
 
   /** Vacía caché de transacciones y saldos (logout, invalidación explícita). */
   clearTransactionsCache(): void {
@@ -121,6 +122,30 @@ export class TransactionService {
   notifyDataChanged(): void {
     this.clearTransactionsCache();
     this.dataRefresh$.next();
+  }
+
+  /** Quita filas del snapshot sin volver a descargarlo; los saldos sí se recargan. */
+  private removeFromSnapshot(ids: number[]): void {
+    this.balancesSnapshot = null;
+    const snap = this.transactionsSnapshot;
+    if (!snap || !ids.length) return;
+    const gone = new Set(ids);
+    const rows = (snap.body.data || []).filter((t) => t.id == null || !gone.has(t.id));
+    snap.body = { ...snap.body, data: rows, count: rows.length };
+  }
+
+  private patchSnapshot(ids: number[], patch: Partial<Transaction>): void {
+    const snap = this.transactionsSnapshot;
+    if (!snap || !ids.length) return;
+    const targets = new Set(ids);
+    const rows = (snap.body.data || []).map((t) => (t.id != null && targets.has(t.id) ? { ...t, ...patch } : t));
+    if ('dt_date' in patch) {
+      rows.sort((a, b) => (b.dt_date || '').localeCompare(a.dt_date || ''));
+    }
+    if ('importe' in patch || 'dt_date' in patch) {
+      this.balancesSnapshot = null;
+    }
+    snap.body = { ...snap.body, data: rows };
   }
 
   private cloneTransactionResponse(r: TransactionResponse): TransactionResponse {
@@ -394,11 +419,14 @@ export class TransactionService {
    * Actualiza categoría y subcategoría de una transacción existente (por id de fila).
    */
   updateTransactionCategory(id: number, categoria: string | null, subcategoria: string | null): Observable<{ success: boolean; updated: number }> {
-    const body: any = {
-      categoria,
-      subcategoria
-    };
-    return this.http.patch<{ success: boolean; updated: number }>(`${this.transactionsUrl}/${id}/category`, body);
+    return this.http
+      .patch<{ success: boolean; updated: number }>(`${this.transactionsUrl}/${id}/category`, { categoria, subcategoria })
+      .pipe(
+        tap(() => {
+          this.patchSnapshot([id], { categoria: categoria ?? '', subcategoria: subcategoria ?? '' });
+          this.dataRefresh$.next();
+        }),
+      );
   }
 
   /**
@@ -408,22 +436,36 @@ export class TransactionService {
     id: number,
     details: { dt_date?: string; descripcion?: string; importe?: number }
   ): Observable<{ success: boolean; updated: number }> {
-    return this.http.patch<{ success: boolean; updated: number }>(`${this.transactionsUrl}/${id}`, details);
-  }
-
-  /**
-   * Elimina una transacción por id.
-   */
-  deleteTransaction(id: number): Observable<{ success: boolean; deleted: number }> {
-    return this.http.delete<{ success: boolean; deleted: number }>(`${this.transactionsUrl}/${id}`);
-  }
-
-  /** Elimina varias transacciones en una sola petición (backend en lotes). */
-  deleteTransactionsBatch(ids: number[]): Observable<{ success: boolean; deleted: number; deleted_ids: number[] }> {
-    return this.http.post<{ success: boolean; deleted: number; deleted_ids: number[] }>(
-      `${this.transactionsUrl}/batch-delete`,
-      { ids }
+    return this.http.patch<{ success: boolean; updated: number }>(`${this.transactionsUrl}/${id}`, details).pipe(
+      tap(() => {
+        this.patchSnapshot([id], details);
+        this.dataRefresh$.next();
+      }),
     );
+  }
+
+  /** Mueve una transacción a la papelera (no se reimporta al volver a subir el extracto). */
+  deleteTransaction(id: number): Observable<{ success: boolean; deleted: number }> {
+    return this.http.delete<{ success: boolean; deleted: number }>(`${this.transactionsUrl}/${id}`).pipe(
+      tap(() => {
+        this.removeFromSnapshot([id]);
+        this.dataRefresh$.next();
+      }),
+    );
+  }
+
+  /** Mueve varias transacciones a la papelera en una sola petición. */
+  deleteTransactionsBatch(ids: number[]): Observable<{ success: boolean; deleted: number; deleted_ids: number[] }> {
+    return this.http
+      .post<{ success: boolean; deleted: number; deleted_ids: number[] }>(`${this.transactionsUrl}/batch-delete`, { ids })
+      .pipe(
+        tap((res) => {
+          const deleted = res.deleted_ids || [];
+          if (!deleted.length) return;
+          this.removeFromSnapshot(deleted);
+          this.dataRefresh$.next();
+        }),
+      );
   }
 
   /** Aplica la misma categoría/subcategoría a varias filas en una sola petición. */
@@ -432,10 +474,43 @@ export class TransactionService {
     categoria: string | null,
     subcategoria: string | null
   ): Observable<{ success: boolean; updated: number; updated_ids: number[] }> {
-    return this.http.post<{ success: boolean; updated: number; updated_ids: number[] }>(
-      `${this.transactionsUrl}/batch-category`,
-      { ids, categoria, subcategoria }
-    );
+    return this.http
+      .post<{ success: boolean; updated: number; updated_ids: number[] }>(`${this.transactionsUrl}/batch-category`, {
+        ids,
+        categoria,
+        subcategoria,
+      })
+      .pipe(
+        tap((res) => {
+          const updated = res.updated_ids || [];
+          if (!updated.length) return;
+          this.patchSnapshot(updated, { categoria: categoria ?? '', subcategoria: subcategoria ?? '' });
+          this.dataRefresh$.next();
+        }),
+      );
+  }
+
+  getDeletedTransactions(): Observable<TransactionResponse> {
+    const params = new HttpParams().set('page', '1').set('page_size', '1000');
+    return this.http.get<TransactionResponse>(`${this.transactionsUrl}/deleted`, { params });
+  }
+
+  /** Saca filas de la papelera; vuelven a gráficos y resúmenes (se recarga el snapshot). */
+  restoreTransactions(ids: number[]): Observable<{ success: boolean; restored: number; restored_ids: number[] }> {
+    return this.http
+      .post<{ success: boolean; restored: number; restored_ids: number[] }>(`${this.transactionsUrl}/restore`, { ids })
+      .pipe(
+        tap((res) => {
+          if ((res.restored_ids || []).length) this.notifyDataChanged();
+        }),
+      );
+  }
+
+  /** Borrado definitivo de filas de la papelera: una nueva importación del extracto volvería a traerlas. */
+  purgeTransactions(ids: number[]): Observable<{ success: boolean; purged: number; purged_ids: number[] }> {
+    return this.http.post<{ success: boolean; purged: number; purged_ids: number[] }>(`${this.transactionsUrl}/purge`, {
+      ids,
+    });
   }
 
   /**

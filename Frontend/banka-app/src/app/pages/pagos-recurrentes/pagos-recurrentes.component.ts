@@ -1,4 +1,4 @@
-import { Component, OnInit, OnDestroy } from '@angular/core';
+import { ChangeDetectionStrategy, ChangeDetectorRef, Component, OnInit, OnDestroy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { Subject } from 'rxjs';
 import { takeUntil } from 'rxjs/operators';
@@ -29,6 +29,7 @@ const CATEGORY_ORDER = ['Nómina', 'Nomina', 'Vivienda', 'Seguros', 'Suministros
   imports: [CommonModule],
   templateUrl: './pagos-recurrentes.component.html',
   styleUrl: './pagos-recurrentes.component.scss',
+  changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class PagosRecurrentesComponent implements OnInit, OnDestroy {
   private destroy$ = new Subject<void>();
@@ -49,6 +50,7 @@ export class PagosRecurrentesComponent implements OnInit, OnDestroy {
     private recurring: RecurringPaymentsService,
     private transactionService: TransactionService,
     public privacy: PrivacyService,
+    private cdr: ChangeDetectorRef,
   ) {}
 
   ngOnInit(): void {
@@ -88,17 +90,19 @@ export class PagosRecurrentesComponent implements OnInit, OnDestroy {
   load(): void {
     this.loading = true;
     this.error = null;
-    this.recurring.getRecurringPayments(this.monthYm).subscribe({
+    this.recurring.getRecurringPayments(this.monthYm).pipe(takeUntil(this.destroy$)).subscribe({
       next: (res) => {
         this.items = (res.items ?? []).map((i) => ({
           ...i,
           status: i.status === 'overdue' ? 'pending' : i.status,
         }));
         this.loading = false;
+        this.cdr.markForCheck();
       },
       error: (err) => {
         this.error = err.error?.detail || 'No se pudieron cargar los pagos recurrentes.';
         this.loading = false;
+        this.cdr.markForCheck();
       },
     });
   }
@@ -110,15 +114,17 @@ export class PagosRecurrentesComponent implements OnInit, OnDestroy {
     this.detailError = null;
     this.detailHistory = [];
     this.detailUsualCuenta = item.usual_cuenta ?? null;
-    this.recurring.getHistory(item.pattern_key).subscribe({
+    this.recurring.getHistory(item.pattern_key).pipe(takeUntil(this.destroy$)).subscribe({
       next: (res) => {
         this.detailHistory = res.history ?? [];
         this.detailUsualCuenta = res.usual_cuenta ?? item.usual_cuenta ?? null;
         this.detailLoading = false;
+        this.cdr.markForCheck();
       },
       error: (err) => {
         this.detailError = err.error?.detail || 'No se pudo cargar el histórico.';
         this.detailLoading = false;
+        this.cdr.markForCheck();
       },
     });
   }

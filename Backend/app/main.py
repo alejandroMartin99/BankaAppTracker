@@ -1,6 +1,6 @@
 """
 FastAPI Main Application
-Application entry point for the Rubén Fitness Backend API
+Application entry point for the BankaAppTracker Backend API
 """
 
 import asyncio

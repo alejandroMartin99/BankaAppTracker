@@ -69,7 +69,7 @@ export class GastosComponent implements OnInit, OnDestroy {
 
   loadBalances() {
     this.loadingBalances = true;
-    this.transactionService.getBalances().subscribe({
+    this.transactionService.getBalances().pipe(takeUntil(this.destroy$)).subscribe({
       next: (res) => {
         this.ngZone.run(() => {
           if (res?.success && res?.data) this.balances = { ...res.data };
@@ -97,7 +97,7 @@ export class GastosComponent implements OnInit, OnDestroy {
       to_date: this.toDate || undefined,
       limit: this.pageSize,
       offset: (this.currentPage - 1) * this.pageSize
-    }).subscribe({
+    }).pipe(takeUntil(this.destroy$)).subscribe({
       next: (res) => {
         const raw = res?.data;
         const arr = Array.isArray(raw) ? raw : (Array.isArray((raw as any)?.data) ? (raw as any).data : []);

@@ -1,4 +1,5 @@
 from collections import defaultdict
+from datetime import datetime, timezone
 from fastapi import APIRouter, Depends, HTTPException, Query, Body
 from typing import Dict, Any, Optional, List
 from pydantic import BaseModel
@@ -55,33 +56,56 @@ class BatchCategoryUpdate(BaseModel):
     subcategoria: Optional[str] = None
 
 
+TX_SELECT = "id,transaction_id,dt_date,importe,saldo,descripcion,categoria,subcategoria,account_id"
+MAX_BATCH_IDS = 5000
+
+
 def _chunked(lst: list, size: int):
     for i in range(0, len(lst), size):
         yield lst[i : i + size]
 
 
-def _fetch_for_balances(account_ids: list[str]) -> list:
-    """Saldos = valor 'saldo' de la última transacción de cada cuenta.
-    dt_date incluye hh:mm:ss (Ibercaja: ficticias, Revolut: reales) para orden correcto."""
-    if not account_ids:
-        return []
-    try:
-        r = (
-            supabase_service.supabase
-            .table("transactions")
-            .select("dt_date, saldo, cuenta, account_id")
-            .in_("account_id", account_ids)
-            .order("dt_date", desc=True)
-            .limit(2000)
-            .execute()
+def _require_db() -> None:
+    if not supabase_service.is_connected():
+        raise HTTPException(status_code=503, detail="Servicio de base de datos no disponible")
+
+
+def _unique_positive_ids(raw: List[int]) -> List[int]:
+    ids = list(dict.fromkeys(i for i in (raw or []) if isinstance(i, int) and i > 0))
+    if len(ids) > MAX_BATCH_IDS:
+        raise HTTPException(status_code=400, detail=f"Máximo {MAX_BATCH_IDS} ids por petición")
+    return ids
+
+
+def _filter_ids_in_accounts(ids: List[int], account_ids: set, deleted: bool) -> List[int]:
+    """Ids de `ids` cuyas filas pertenecen a `account_ids` y están (o no) en la papelera."""
+    allowed: List[int] = []
+    for part in _chunked(ids, 200):
+        q = (
+            supabase_service.supabase.table("transactions")
+            .select("id, account_id")
+            .in_("id", part)
         )
-    except Exception:
-        return []
-    data = r.data or []
-    names = supabase_service.get_account_display_names(account_ids)
-    for row in data:
-        row["cuenta"] = row.get("cuenta") or names.get(row.get("account_id", ""), "Cuenta")
-    return data
+        q = q.not_.is_("deleted_at", "null") if deleted else q.is_("deleted_at", "null")
+        for row in q.execute().data or []:
+            if row.get("account_id") in account_ids:
+                allowed.append(row["id"])
+    return allowed
+
+
+def _now_iso() -> str:
+    return datetime.now(timezone.utc).isoformat()
+
+
+def _require_mutable_transaction(user_id: str, row_id: int, permission: str) -> str:
+    """Comprueba existencia (activa) y permiso con una sola lectura de la fila; devuelve account_id."""
+    account_id = supabase_service.get_transaction_account_id(row_id)
+    if not account_id:
+        raise HTTPException(status_code=404, detail="Transacción no encontrada")
+    if not supabase_service.can_access_account(user_id, account_id, permission=permission):
+        verb = "eliminar" if permission == "delete" else "modificar"
+        raise HTTPException(status_code=403, detail=f"No tienes permiso para {verb} esta transacción")
+    return account_id
 
 
 def _merge_category_catalogs(a: Dict[str, Any], b: Dict[str, Any]) -> Dict[str, Any]:
@@ -197,7 +221,7 @@ def _get_mortgage_receipts(user_id: str) -> List[Dict[str, Any]]:
     summary="Catálogo de categorías/subcategorías (BD + reglas del importador)",
     response_model=Dict[str, Any],
 )
-async def get_category_catalog(user: dict = Depends(get_current_user)) -> Dict[str, Any]:
+def get_category_catalog(user: dict = Depends(get_current_user)) -> Dict[str, Any]:
     """Unión de valores distintos en tus transacciones (Supabase) y de CATEGORY_RULES."""
     try:
         rules = get_category_catalog_from_rules()
@@ -215,22 +239,20 @@ async def get_category_catalog(user: dict = Depends(get_current_user)) -> Dict[s
     summary="Obtener saldo actual por cuenta",
     response_model=Dict[str, Any]
 )
-async def get_balances(user: dict = Depends(get_current_user)) -> Dict[str, Any]:
+def get_balances(user: dict = Depends(get_current_user)) -> Dict[str, Any]:
     """Devuelve el saldo más reciente de cada cuenta del usuario."""
-    if not supabase_service.is_connected():
-        raise HTTPException(status_code=503, detail="Servicio de base de datos no disponible")
+    _require_db()
     try:
         account_ids = supabase_service.get_user_account_ids(user.get("sub", ""))
-        data = _fetch_for_balances(account_ids)
+        latest = supabase_service.get_latest_balances(account_ids)
         names = supabase_service.get_account_display_names(account_ids)
-        seen = set()
         balances = {}
-        for row in data:
-            cuenta = names.get(row.get("account_id", ""), row.get("cuenta") or "Cuenta")
-            if cuenta and cuenta not in seen:
-                seen.add(cuenta)
-                saldo = row.get("saldo")
-                balances[cuenta] = float(saldo) if saldo is not None else 0.0
+        for aid in account_ids:
+            if aid not in latest:
+                continue
+            cuenta = names.get(aid, "Cuenta")
+            saldo = latest[aid]
+            balances[cuenta] = float(saldo) if saldo is not None else 0.0
         return {"success": True, "data": balances}
     except Exception as e:
         raise internal_server_error(e, "get_balances")
@@ -240,7 +262,7 @@ async def get_balances(user: dict = Depends(get_current_user)) -> Dict[str, Any]
     summary="Obtener transacciones (opcionalmente filtradas por fechas)",
     response_model=Dict[str, Any]
 )
-async def get_transactions(
+def get_transactions(
     from_date: Optional[str] = Query(None, description="Fecha inicio YYYY-MM-DD"),
     to_date: Optional[str] = Query(None, description="Fecha fin YYYY-MM-DD"),
     page: int = Query(1, ge=1, description="Página (1-based)"),
@@ -249,8 +271,7 @@ async def get_transactions(
     offset: Optional[int] = Query(None, ge=0, description="Compatibilidad legacy"),
     user: dict = Depends(get_current_user),
 ) -> Dict[str, Any]:
-    if not supabase_service.is_connected():
-        raise HTTPException(status_code=503, detail="Servicio de base de datos no disponible")
+    _require_db()
 
     account_ids = supabase_service.get_user_account_ids(user.get("sub", ""))
     if not account_ids:
@@ -258,14 +279,14 @@ async def get_transactions(
 
     effective_page_size = limit if limit is not None else page_size
     effective_offset = offset if offset is not None else (page - 1) * effective_page_size
-    tx_select = "id,transaction_id,dt_date,importe,saldo,descripcion,categoria,subcategoria,account_id"
 
     try:
         q = (
             supabase_service.supabase
             .table("transactions")
-            .select(tx_select, count="exact")
+            .select(TX_SELECT, count="exact")
             .in_("account_id", account_ids)
+            .is_("deleted_at", "null")
         )
         if from_date:
             q = q.gte("dt_date", from_date)
@@ -292,7 +313,7 @@ async def get_transactions(
     summary="Transacciones para gastos compartidos (cuentas propias + vinculadas por cuentas compartidas)",
     response_model=Dict[str, Any]
 )
-async def get_shared_transactions(
+def get_shared_transactions(
     from_date: Optional[str] = Query(None, description="Fecha inicio YYYY-MM-DD"),
     to_date: Optional[str] = Query(None, description="Fecha fin YYYY-MM-DD"),
     page: int = Query(1, ge=1, description="Página (1-based)"),
@@ -307,8 +328,7 @@ async def get_shared_transactions(
     - cuentas del usuario actual
     - cuentas de usuarios que comparten al menos una cuenta con él.
     """
-    if not supabase_service.is_connected():
-        raise HTTPException(status_code=503, detail="Servicio de base de datos no disponible")
+    _require_db()
 
     uid = user.get("sub", "")
     my_account_ids = supabase_service.get_owned_account_ids(uid)
@@ -317,10 +337,8 @@ async def get_shared_transactions(
     linked_partner_ids = supabase_service.get_linked_partner_user_ids(uid)
     explicit_share_owner_ids = supabase_service.get_user_ids_sharing_accounts_with(uid)
     partner_user_ids = list(dict.fromkeys(linked_partner_ids + explicit_share_owner_ids))
-    shared_with_user_name = (
-        supabase_service.get_user_display_name(partner_user_ids[0])
-        if partner_user_ids else None
-    )
+    partner_names = {pid: supabase_service.get_user_display_name(pid) for pid in partner_user_ids}
+    shared_with_user_name = partner_names[partner_user_ids[0]] if partner_user_ids else None
     shared_enabled = _is_shared_balances_enabled(uid)
     shared_account_ids = supabase_service.get_shared_account_ids(uid, permission="view") if shared_enabled else []
     partner_personal_ids = (
@@ -333,16 +351,23 @@ async def get_shared_transactions(
     partner_account_set = set(shared_account_ids + partner_personal_ids) - my_account_set
     joint_account_ids = set(supabase_service.get_household_joint_account_ids(uid))
 
-    partners_meta = []
-    for pid in partner_user_ids:
-        p_accounts = supabase_service.get_owned_account_ids(pid)
-        p_eligible = [aid for aid in p_accounts if aid in eligible_ids and aid not in my_account_set]
-        names = supabase_service.get_account_display_names(p_eligible) if p_eligible else {}
-        partners_meta.append({
+    accounts_by_partner = supabase_service.get_account_ids_by_user(partner_user_ids)
+    eligible_by_partner = {
+        pid: [aid for aid in accounts_by_partner.get(pid, []) if aid in eligible_ids and aid not in my_account_set]
+        for pid in partner_user_ids
+    }
+    all_partner_eligible = list(dict.fromkeys(a for ids in eligible_by_partner.values() for a in ids))
+    partner_account_names = (
+        supabase_service.get_account_display_names(all_partner_eligible) if all_partner_eligible else {}
+    )
+    partners_meta = [
+        {
             "user_id": pid,
-            "display_name": supabase_service.get_user_display_name(pid),
-            "account_names": sorted(set(names.values())),
-        })
+            "display_name": partner_names[pid],
+            "account_names": sorted({partner_account_names[a] for a in eligible_by_partner[pid] if a in partner_account_names}),
+        }
+        for pid in partner_user_ids
+    ]
 
     if not visible_account_ids:
         return {
@@ -358,15 +383,15 @@ async def get_shared_transactions(
 
     effective_page_size = limit if limit is not None else page_size
     effective_offset = offset if offset is not None else (page - 1) * effective_page_size
-    tx_select = "id,transaction_id,dt_date,importe,saldo,descripcion,categoria,subcategoria,account_id"
     account_owners = supabase_service.get_account_owner_user_ids(visible_account_ids)
 
     try:
         q = (
             supabase_service.supabase
             .table("transactions")
-            .select(tx_select, count="exact")
+            .select(TX_SELECT, count="exact")
             .in_("account_id", visible_account_ids)
+            .is_("deleted_at", "null")
         )
         if from_date:
             q = q.gte("dt_date", from_date)
@@ -410,12 +435,11 @@ async def get_shared_transactions(
     summary="Guardar consentimiento para incluir gastos de usuarios vinculados",
     response_model=Dict[str, Any],
 )
-async def update_shared_consent(
+def update_shared_consent(
     payload: SharedConsentUpdate,
     user: dict = Depends(get_current_user),
 ) -> Dict[str, Any]:
-    if not supabase_service.is_connected():
-        raise HTTPException(status_code=503, detail="Servicio de base de datos no disponible")
+    _require_db()
     try:
         uid = user.get("sub", "")
         _set_shared_balances_enabled(uid, payload.enabled)
@@ -429,9 +453,8 @@ async def update_shared_consent(
     summary="Obtener configuración de hipoteca y estados de recibos",
     response_model=Dict[str, Any],
 )
-async def get_mortgage_config(user: dict = Depends(get_current_user)) -> Dict[str, Any]:
-    if not supabase_service.is_connected():
-        raise HTTPException(status_code=503, detail="Servicio de base de datos no disponible")
+def get_mortgage_config(user: dict = Depends(get_current_user)) -> Dict[str, Any]:
+    _require_db()
     try:
         uid = user.get("sub", "")
         return {
@@ -448,12 +471,11 @@ async def get_mortgage_config(user: dict = Depends(get_current_user)) -> Dict[st
     summary="Guardar configuración de hipoteca",
     response_model=Dict[str, Any],
 )
-async def update_mortgage_settings(
+def update_mortgage_settings(
     payload: MortgageSettingsUpdate,
     user: dict = Depends(get_current_user),
 ) -> Dict[str, Any]:
-    if not supabase_service.is_connected():
-        raise HTTPException(status_code=503, detail="Servicio de base de datos no disponible")
+    _require_db()
     try:
         uid = user.get("sub", "")
         _set_mortgage_settings(uid, payload.principal, payload.annual_rate, payload.term_years)
@@ -467,30 +489,20 @@ async def update_mortgage_settings(
     summary="Guardar estado de un recibo de hipoteca",
     response_model=Dict[str, Any],
 )
-async def update_mortgage_receipt(
+def update_mortgage_receipt(
     payload: MortgageReceiptUpdate,
     user: dict = Depends(get_current_user),
 ) -> Dict[str, Any]:
-    if not supabase_service.is_connected():
-        raise HTTPException(status_code=503, detail="Servicio de base de datos no disponible")
+    _require_db()
     uid = user.get("sub", "")
     account_ids = supabase_service.get_user_account_ids(uid)
     if not account_ids:
         raise HTTPException(status_code=404, detail="No se han encontrado cuentas para el usuario")
     try:
-        # Validar propiedad del movimiento
-        r = (
-            supabase_service.supabase
-            .table("transactions")
-            .select("id, account_id")
-            .eq("id", payload.transaction_id)
-            .limit(1)
-            .execute()
-        )
-        rows = r.data or []
-        if not rows:
+        tx_account_id = supabase_service.get_transaction_account_id(payload.transaction_id)
+        if not tx_account_id:
             raise HTTPException(status_code=404, detail="Transacción no encontrada")
-        if rows[0].get("account_id") not in account_ids:
+        if tx_account_id not in account_ids:
             raise HTTPException(status_code=403, detail="No tienes permiso para este movimiento")
 
         supabase_service.supabase.table("user_mortgage_receipts").upsert(
@@ -514,13 +526,12 @@ async def update_mortgage_receipt(
     summary="Obtener cuentas del usuario actual",
     response_model=Dict[str, Any],
 )
-async def get_accounts(user: dict = Depends(get_current_user)) -> Dict[str, Any]:
+def get_accounts(user: dict = Depends(get_current_user)) -> Dict[str, Any]:
     """
     Devuelve las cuentas vinculadas al usuario actual.
     Cada item incluye id, display_name, stable_key y source.
     """
-    if not supabase_service.is_connected():
-        raise HTTPException(status_code=503, detail="Servicio de base de datos no disponible")
+    _require_db()
 
     user_id = user.get("sub", "")
     account_ids: List[str] = supabase_service.get_user_account_ids(user_id)
@@ -553,34 +564,18 @@ async def get_accounts(user: dict = Depends(get_current_user)) -> Dict[str, Any]
     summary="Actualizar categoría y subcategoría de una transacción existente",
     response_model=Dict[str, Any]
 )
-async def update_transaction_category(
+def update_transaction_category(
     row_id: int,
     payload: CategoryUpdate = Body(...),
     user: dict = Depends(get_current_user),
 ) -> Dict[str, Any]:
     """Permite al usuario actualizar categoria y subcategoria de una transacción propia."""
-    if not supabase_service.is_connected():
-        raise HTTPException(status_code=503, detail="Servicio de base de datos no disponible")
+    _require_db()
 
     user_id = user.get("sub", "")
 
     try:
-        # Comprobar que la transacción existe y pertenece a alguna de las cuentas del usuario
-        r = (
-            supabase_service.supabase
-            .table("transactions")
-            .select("id, account_id")
-            .eq("id", row_id)
-            .limit(1)
-            .execute()
-        )
-        rows = r.data or []
-        if not rows:
-            raise HTTPException(status_code=404, detail="Transacción no encontrada")
-
-        tx = rows[0]
-        if not supabase_service.can_access_transaction(user_id, int(tx.get("id")), permission="edit"):
-            raise HTTPException(status_code=403, detail="No tienes permiso para modificar esta transacción")
+        _require_mutable_transaction(user_id, row_id, "edit")
 
         update_data: Dict[str, Any] = {}
         if payload.categoria is not None:
@@ -604,33 +599,18 @@ async def update_transaction_category(
     summary="Actualizar detalles de una transacción (fecha, descripción, importe)",
     response_model=Dict[str, Any]
 )
-async def update_transaction_details(
+def update_transaction_details(
     row_id: int,
     payload: TransactionDetailsUpdate = Body(...),
     user: dict = Depends(get_current_user),
 ) -> Dict[str, Any]:
     """Permite actualizar dt_date, descripcion e importe de una transacción propia."""
-    if not supabase_service.is_connected():
-        raise HTTPException(status_code=503, detail="Servicio de base de datos no disponible")
+    _require_db()
 
     user_id = user.get("sub", "")
 
     try:
-        r = (
-            supabase_service.supabase
-            .table("transactions")
-            .select("id, account_id")
-            .eq("id", row_id)
-            .limit(1)
-            .execute()
-        )
-        rows = r.data or []
-        if not rows:
-            raise HTTPException(status_code=404, detail="Transacción no encontrada")
-
-        tx = rows[0]
-        if not supabase_service.can_access_transaction(user_id, int(tx.get("id")), permission="edit"):
-            raise HTTPException(status_code=403, detail="No tienes permiso para modificar esta transacción")
+        _require_mutable_transaction(user_id, row_id, "edit")
 
         update_data: Dict[str, Any] = {}
         if payload.dt_date is not None:
@@ -660,7 +640,7 @@ async def update_transaction_details(
     summary="Actualizar nombre visible de una cuenta",
     response_model=Dict[str, Any],
 )
-async def update_account_display_name(
+def update_account_display_name(
     account_id: str,
     payload: AccountUpdate = Body(...),
     user: dict = Depends(get_current_user),
@@ -668,8 +648,7 @@ async def update_account_display_name(
     """
     Permite cambiar el display_name de una cuenta propia.
     """
-    if not supabase_service.is_connected():
-        raise HTTPException(status_code=503, detail="Servicio de base de datos no disponible")
+    _require_db()
 
     user_id = user.get("sub", "")
     owned_ids = set(supabase_service.get_owned_account_ids(user_id))
@@ -696,59 +675,33 @@ async def update_account_display_name(
         raise internal_server_error(e, "update_account_display_name")
 
 
+def _soft_delete_ids(ids: List[int]) -> None:
+    stamp = _now_iso()
+    for chunk in _chunked(ids, 200):
+        supabase_service.supabase.table("transactions").update({"deleted_at": stamp}).in_("id", chunk).execute()
+
+
 @router.post(
     "/transactions/batch-delete",
-    summary="Eliminar varias transacciones propias",
+    summary="Mover varias transacciones a la papelera",
     response_model=Dict[str, Any],
 )
-async def delete_transactions_batch(
+def delete_transactions_batch(
     body: BatchTransactionIds = Body(...),
     user: dict = Depends(get_current_user),
 ) -> Dict[str, Any]:
-    """Elimina en bloque por id; solo filas cuyo account_id pertenece al usuario."""
-    if not supabase_service.is_connected():
-        raise HTTPException(status_code=503, detail="Servicio de base de datos no disponible")
-
-    user_id = user.get("sub", "")
-    owned_ids = set(supabase_service.get_owned_account_ids(user_id))
-    shared_delete_ids = set(supabase_service.get_shared_account_ids(user_id, permission="delete"))
-    allowed_account_ids = owned_ids.union(shared_delete_ids)
+    """Borrado lógico en bloque; solo filas de cuentas propias o compartidas con permiso de borrado."""
+    _require_db()
+    allowed_account_ids = supabase_service.get_mutable_account_ids(user.get("sub", ""), "delete")
     if not allowed_account_ids:
         raise HTTPException(status_code=404, detail="No se han encontrado cuentas para el usuario")
-
-    raw_ids = [i for i in (body.ids or []) if isinstance(i, int) and i > 0]
-    seen: set[int] = set()
-    ids = []
-    for i in raw_ids:
-        if i not in seen:
-            seen.add(i)
-            ids.append(i)
+    ids = _unique_positive_ids(body.ids)
     if not ids:
         return {"success": True, "deleted": 0, "deleted_ids": []}
-    if len(ids) > 5000:
-        raise HTTPException(status_code=400, detail="Máximo 5000 ids por petición")
-
     try:
-        account_set = allowed_account_ids
-        allowed_ids: list[int] = []
-        q_chunk = 200
-        for part in _chunked(ids, q_chunk):
-            r = (
-                supabase_service.supabase.table("transactions")
-                .select("id, account_id")
-                .in_("id", part)
-                .execute()
-            )
-            for row in r.data or []:
-                if row.get("account_id") in account_set:
-                    allowed_ids.append(row["id"])
-        if not allowed_ids:
-            return {"success": True, "deleted": 0, "deleted_ids": []}
-
-        del_chunk = 200
-        for chunk in _chunked(allowed_ids, del_chunk):
-            supabase_service.supabase.table("transactions").delete().in_("id", chunk).execute()
-
+        allowed_ids = _filter_ids_in_accounts(ids, allowed_account_ids, deleted=False)
+        if allowed_ids:
+            _soft_delete_ids(allowed_ids)
         return {"success": True, "deleted": len(allowed_ids), "deleted_ids": allowed_ids}
     except HTTPException:
         raise
@@ -761,32 +714,18 @@ async def delete_transactions_batch(
     summary="Actualizar categoría/subcategoría en bloque",
     response_model=Dict[str, Any],
 )
-async def update_transactions_category_batch(
+def update_transactions_category_batch(
     body: BatchCategoryUpdate = Body(...),
     user: dict = Depends(get_current_user),
 ) -> Dict[str, Any]:
     """Aplica la misma categoría y subcategoría a varias filas propias."""
-    if not supabase_service.is_connected():
-        raise HTTPException(status_code=503, detail="Servicio de base de datos no disponible")
-
-    user_id = user.get("sub", "")
-    owned_ids = set(supabase_service.get_owned_account_ids(user_id))
-    shared_edit_ids = set(supabase_service.get_shared_account_ids(user_id, permission="edit"))
-    allowed_account_ids = owned_ids.union(shared_edit_ids)
+    _require_db()
+    allowed_account_ids = supabase_service.get_mutable_account_ids(user.get("sub", ""), "edit")
     if not allowed_account_ids:
         raise HTTPException(status_code=404, detail="No se han encontrado cuentas para el usuario")
-
-    raw_ids = [i for i in (body.ids or []) if isinstance(i, int) and i > 0]
-    seen: set[int] = set()
-    ids = []
-    for i in raw_ids:
-        if i not in seen:
-            seen.add(i)
-            ids.append(i)
+    ids = _unique_positive_ids(body.ids)
     if not ids:
         return {"success": True, "updated": 0, "updated_ids": []}
-    if len(ids) > 5000:
-        raise HTTPException(status_code=400, detail="Máximo 5000 ids por petición")
 
     update_data: Dict[str, Any] = {}
     if body.categoria is not None:
@@ -797,26 +736,9 @@ async def update_transactions_category_batch(
         return {"success": True, "updated": 0, "updated_ids": []}
 
     try:
-        account_set = allowed_account_ids
-        allowed_ids: list[int] = []
-        q_chunk = 200
-        for part in _chunked(ids, q_chunk):
-            r = (
-                supabase_service.supabase.table("transactions")
-                .select("id, account_id")
-                .in_("id", part)
-                .execute()
-            )
-            for row in r.data or []:
-                if row.get("account_id") in account_set:
-                    allowed_ids.append(row["id"])
-        if not allowed_ids:
-            return {"success": True, "updated": 0, "updated_ids": []}
-
-        up_chunk = 200
-        for chunk in _chunked(allowed_ids, up_chunk):
+        allowed_ids = _filter_ids_in_accounts(ids, allowed_account_ids, deleted=False)
+        for chunk in _chunked(allowed_ids, 200):
             supabase_service.supabase.table("transactions").update(update_data).in_("id", chunk).execute()
-
         return {"success": True, "updated": len(allowed_ids), "updated_ids": allowed_ids}
     except HTTPException:
         raise
@@ -824,42 +746,102 @@ async def update_transactions_category_batch(
         raise internal_server_error(e, "update_transactions_category_batch")
 
 
+@router.get(
+    "/transactions/deleted",
+    summary="Transacciones en la papelera",
+    response_model=Dict[str, Any],
+)
+def get_deleted_transactions(
+    page: int = Query(1, ge=1),
+    page_size: int = Query(200, ge=1, le=1000),
+    user: dict = Depends(get_current_user),
+) -> Dict[str, Any]:
+    _require_db()
+    account_ids = list(supabase_service.get_mutable_account_ids(user.get("sub", ""), "delete"))
+    if not account_ids:
+        return {"success": True, "count": 0, "data": []}
+    offset = (page - 1) * page_size
+    try:
+        response = (
+            supabase_service.supabase.table("transactions")
+            .select(f"{TX_SELECT},deleted_at", count="exact")
+            .in_("account_id", account_ids)
+            .not_.is_("deleted_at", "null")
+            .order("deleted_at", desc=True)
+            .range(offset, offset + page_size - 1)
+            .execute()
+        )
+        data = list(response.data or [])
+        names = supabase_service.get_account_display_names(account_ids)
+        for row in data:
+            row["cuenta"] = names.get(row.get("account_id", ""), "Cuenta")
+        return {"success": True, "count": int(response.count or 0), "data": data, "page": page, "page_size": page_size}
+    except Exception as e:
+        raise internal_server_error(e, "get_deleted_transactions")
+
+
+@router.post(
+    "/transactions/restore",
+    summary="Restaurar transacciones de la papelera",
+    response_model=Dict[str, Any],
+)
+def restore_transactions(
+    body: BatchTransactionIds = Body(...),
+    user: dict = Depends(get_current_user),
+) -> Dict[str, Any]:
+    _require_db()
+    allowed_account_ids = supabase_service.get_mutable_account_ids(user.get("sub", ""), "delete")
+    ids = _unique_positive_ids(body.ids)
+    if not ids or not allowed_account_ids:
+        return {"success": True, "restored": 0, "restored_ids": []}
+    try:
+        allowed_ids = _filter_ids_in_accounts(ids, allowed_account_ids, deleted=True)
+        for chunk in _chunked(allowed_ids, 200):
+            supabase_service.supabase.table("transactions").update({"deleted_at": None}).in_("id", chunk).execute()
+        return {"success": True, "restored": len(allowed_ids), "restored_ids": allowed_ids}
+    except Exception as e:
+        raise internal_server_error(e, "restore_transactions")
+
+
+@router.post(
+    "/transactions/purge",
+    summary="Eliminar definitivamente transacciones de la papelera",
+    response_model=Dict[str, Any],
+)
+def purge_transactions(
+    body: BatchTransactionIds = Body(...),
+    user: dict = Depends(get_current_user),
+) -> Dict[str, Any]:
+    """Solo actúa sobre filas ya en la papelera. Tras purgar, una reimportación volvería a insertarlas."""
+    _require_db()
+    allowed_account_ids = supabase_service.get_mutable_account_ids(user.get("sub", ""), "delete")
+    ids = _unique_positive_ids(body.ids)
+    if not ids or not allowed_account_ids:
+        return {"success": True, "purged": 0, "purged_ids": []}
+    try:
+        allowed_ids = _filter_ids_in_accounts(ids, allowed_account_ids, deleted=True)
+        for chunk in _chunked(allowed_ids, 200):
+            supabase_service.supabase.table("transactions").delete().in_("id", chunk).execute()
+        return {"success": True, "purged": len(allowed_ids), "purged_ids": allowed_ids}
+    except Exception as e:
+        raise internal_server_error(e, "purge_transactions")
+
+
 @router.delete(
     "/transactions/{row_id}",
-    summary="Eliminar una transacción",
+    summary="Mover una transacción a la papelera",
     response_model=Dict[str, Any]
 )
-async def delete_transaction(
+def delete_transaction(
     row_id: int,
     user: dict = Depends(get_current_user),
 ) -> Dict[str, Any]:
-    """Elimina una transacción propia (por id de fila)."""
-    if not supabase_service.is_connected():
-        raise HTTPException(status_code=503, detail="Servicio de base de datos no disponible")
-
-    user_id = user.get("sub", "")
-
+    _require_db()
     try:
-        r = (
-            supabase_service.supabase
-            .table("transactions")
-            .select("id, account_id")
-            .eq("id", row_id)
-            .limit(1)
-            .execute()
-        )
-        rows = r.data or []
-        if not rows:
-            raise HTTPException(status_code=404, detail="Transacción no encontrada")
-
-        tx = rows[0]
-        if not supabase_service.can_access_transaction(user_id, int(tx.get("id")), permission="delete"):
-            raise HTTPException(status_code=403, detail="No tienes permiso para eliminar esta transacción")
-
-        supabase_service.supabase.table("transactions").delete().eq("id", row_id).execute()
+        _require_mutable_transaction(user.get("sub", ""), row_id, "delete")
+        _soft_delete_ids([row_id])
         return {"success": True, "deleted": 1}
     except HTTPException:
         raise
     except Exception as e:
         raise internal_server_error(e, "delete_transaction")
-

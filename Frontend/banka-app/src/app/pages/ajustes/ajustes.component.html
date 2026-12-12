@@ -345,7 +345,68 @@
       }
     </section>
 
-    <!-- Editor de nombres de cuenta (movido al pop up de usuario) -->
+    <section class="card card-editor trash-card">
+      <button type="button" class="trash-header" (click)="toggleTrash()" [attr.aria-expanded]="trashOpen">
+        <span>
+          <h2 class="card-title">Papelera</h2>
+          <span class="card-subtitle">Movimientos eliminados. No se vuelven a importar al subir el mismo extracto.</span>
+        </span>
+        <span class="category-chevron">{{ trashOpen ? '▼' : '▶' }}</span>
+      </button>
+
+      @if (trashOpen) {
+        @if (trashError) {
+          <p class="bulk-bar-msg bulk-bar-msg--error" role="alert">{{ trashError }}</p>
+        }
+        @if (trashLoading) {
+          <p class="trash-empty">Cargando…</p>
+        } @else if (trashItems.length === 0) {
+          <p class="trash-empty">La papelera está vacía.</p>
+        } @else {
+          <div class="trash-toolbar">
+            <button type="button" class="btn-linkish" (click)="toggleTrashSelectAll()" [disabled]="trashBusy">
+              {{ trashSelectedIds.length === trashItems.length ? 'Desmarcar todo' : 'Marcar todo' }}
+            </button>
+            <span class="trash-count">{{ trashSelectedIds.length }} / {{ trashItems.length }}</span>
+            <button
+              type="button"
+              class="btn-apply trash-restore"
+              (click)="restoreTrashSelected()"
+              [disabled]="trashBusy || trashSelectedIds.length === 0"
+            >
+              Restaurar
+            </button>
+            <button
+              type="button"
+              class="btn-delete trash-purge"
+              (click)="purgeTrashSelected()"
+              [disabled]="trashBusy || trashSelectedIds.length === 0"
+            >
+              Eliminar definitivamente
+            </button>
+          </div>
+          <div class="trash-list">
+            @for (tx of trashItems; track tx.id) {
+              <label class="tx-account-bulk-row trash-row">
+                <span class="tx-account-bulk-check">
+                  <input type="checkbox" [checked]="isTrashSelected(tx)" (change)="toggleTrashSelect(tx)" />
+                </span>
+                <span class="tx-account-bulk-main">
+                  <span class="tx-account-bulk-top">
+                    <span class="tx-editor-desc">{{ tx.descripcion || '—' }}</span>
+                    <span class="tx-editor-amount">{{ tx.importe | number:'1.2-2':'es' }} €</span>
+                  </span>
+                  <span class="tx-editor-meta">
+                    <span class="tx-date-inline">{{ tx.dt_date | date:'dd MMM yyyy':'':'es' }}</span>
+                    <span class="tx-account-bulk-cat">{{ tx.cuenta }}</span>
+                  </span>
+                </span>
+              </label>
+            }
+          </div>
+        }
+      }
+    </section>
   }
 </div>
 

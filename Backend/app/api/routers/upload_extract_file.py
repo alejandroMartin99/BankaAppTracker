@@ -1,3 +1,4 @@
+import asyncio
 import logging
 import math
 from typing import Dict, Any
@@ -60,12 +61,19 @@ async def upload_transactions_file(
             detail=f"Archivo demasiado grande (máximo {MAX_UPLOAD_BYTES // (1024 * 1024)} MB)",
         )
 
-    # Detectar tipo de archivo
-    is_csv = file.filename.lower().endswith('.csv')
-    
+    user_id = _user.get("sub")
+    if not user_id:
+        raise HTTPException(status_code=401, detail="Usuario no identificado")
+
+    return await asyncio.to_thread(_ingest_file, file_bytes, file.filename, user_id)
+
+
+def _ingest_file(file_bytes: bytes, filename: str, user_id: str) -> Dict[str, Any]:
+    is_csv = filename.lower().endswith('.csv')
+
     try:
         df_transactions, source_type, account_identifier, display_name = main_file_parser(
-            file_bytes, is_csv=is_csv, user_id=_user.get("sub", "")
+            file_bytes, is_csv=is_csv, user_id=user_id
         )
     except Exception as e:
         logger.exception("upload parse failed: %s", e)
@@ -89,10 +97,6 @@ async def upload_transactions_file(
             detail="Servicio de base de datos no disponible"
         )
 
-    user_id = _user.get("sub")
-    if not user_id:
-        raise HTTPException(status_code=401, detail="Usuario no identificado")
-
     # Crear/obtener cuenta y vincular al usuario
     account_id = supabase_service.get_or_create_account(
         stable_key=account_identifier,
@@ -114,7 +118,7 @@ async def upload_transactions_file(
     # Retornar resumen de la operación
     return {
         "success": True,
-        "filename": file.filename,
+        "filename": filename,
         "source_type": source_type,
         "summary": {
             "total_received": result["received"],

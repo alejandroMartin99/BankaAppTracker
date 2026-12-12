@@ -488,6 +488,7 @@ def _load_transaction_pools(user_id: str) -> Tuple[List[Dict[str, Any]], List[Di
             supabase_service.supabase.table("transactions")
             .select(tx_select)
             .in_("account_id", visible_account_ids)
+            .is_("deleted_at", "null")
             .gte("dt_date", from_d.isoformat())
             .order("dt_date", desc=False)
             .limit(10000)

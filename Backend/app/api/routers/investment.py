@@ -116,7 +116,7 @@ async def get_investment_benchmarks(
     summary="Lista de ISIN guardados por el usuario para Inversión",
     response_model=Dict[str, Any],
 )
-async def list_investment_funds(user: dict = Depends(get_current_user)) -> Dict[str, Any]:
+def list_investment_funds(user: dict = Depends(get_current_user)) -> Dict[str, Any]:
     if not supabase_service.is_connected():
         raise HTTPException(status_code=503, detail="Servicio de base de datos no disponible")
     rows = supabase_service.list_user_investment_funds(user.get("sub", ""))
@@ -172,7 +172,7 @@ async def add_investment_fund(
     summary="Quitar un ISIN de la lista del usuario",
     response_model=Dict[str, Any],
 )
-async def remove_investment_fund(
+def remove_investment_fund(
     isin: str = Path(..., min_length=12, max_length=12),
     user: dict = Depends(get_current_user),
 ) -> Dict[str, Any]:

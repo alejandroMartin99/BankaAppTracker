@@ -2,9 +2,11 @@ import {
   ChangeDetectionStrategy,
   ChangeDetectorRef,
   Component,
+  DestroyRef,
   OnInit,
   NgZone,
 } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { TransactionService } from '../../services/transaction.service';
@@ -256,6 +258,7 @@ export class SalarioComponent implements OnInit {
     private cdr: ChangeDetectorRef,
     private ngZone: NgZone,
     public privacy: PrivacyService,
+    private destroyRef: DestroyRef,
   ) {}
 
   ngOnInit(): void {
@@ -465,7 +468,7 @@ export class SalarioComponent implements OnInit {
 
   private loadNominas(): void {
     this.nominasLoading = true;
-    this.txService.getTransactions().subscribe({
+    this.txService.getTransactions().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: (res) => {
         this.ngZone.run(() => {
           const txs: Transaction[] = (Array.isArray(res?.data) ? res.data : []) as Transaction[];

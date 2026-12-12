@@ -36,7 +36,8 @@ CREATE TABLE IF NOT EXISTS transactions (
     subcategoria VARCHAR(100),
     bizum_mensaje TEXT,
     referencia VARCHAR(100),
-    created_at TIMESTAMPTZ DEFAULT NOW()
+    created_at TIMESTAMPTZ DEFAULT NOW(),
+    deleted_at TIMESTAMPTZ          -- borrado lógico (migración 39)
 );
 
 CREATE INDEX IF NOT EXISTS idx_transactions_account_id ON transactions(account_id);

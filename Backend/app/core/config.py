@@ -40,6 +40,10 @@ class Settings(BaseSettings):
         default="",
         validation_alias=AliasChoices("SUPABASE_SERVICE_ROLE_KEY", "SUPABASE_SERVICE_KEY"),
     )
+    SUPABASE_JWT_SECRET: str = Field(
+        default="",
+        description="Legacy JWT secret (HS256). Si falta, se usa JWKS o, en último caso, auth.get_user",
+    )
 
     OPENAI_API_KEY: str = ""
     FIREBASE_CREDENTIALS_PATH: str = ""

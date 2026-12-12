@@ -387,6 +387,25 @@ class SupabaseService:
             pass
         return uid[:8]
 
+    def get_account_ids_by_user(self, user_ids: List[str]) -> Dict[str, List[str]]:
+        """user_id -> account_ids, en una sola consulta."""
+        if not self.supabase or not user_ids:
+            return {}
+        try:
+            r = (
+                self.supabase.table("user_accounts")
+                .select("user_id, account_id")
+                .in_("user_id", [_uuid_str(u) for u in user_ids])
+                .execute()
+            )
+        except Exception:
+            return {}
+        out: Dict[str, List[str]] = defaultdict(list)
+        for row in r.data or []:
+            if row.get("user_id") and row.get("account_id"):
+                out[str(row["user_id"])].append(row["account_id"])
+        return dict(out)
+
     def get_account_ids_for_users(self, user_ids: List[str]) -> List[str]:
         """Devuelve todos los account_id de los usuarios indicados."""
         if not self.supabase or not user_ids:
@@ -403,29 +422,37 @@ class SupabaseService:
         except Exception:
             return []
 
+    def get_transaction_account_id(self, row_id: int, include_deleted: bool = False) -> Optional[str]:
+        """account_id de una transacción, o None si no existe (o está en la papelera)."""
+        if not self.supabase:
+            return None
+        q = (
+            self.supabase.table("transactions")
+            .select("id, account_id")
+            .eq("id", int(row_id))
+        )
+        if not include_deleted:
+            q = q.is_("deleted_at", "null")
+        rows = q.limit(1).execute().data or []
+        return rows[0].get("account_id") if rows else None
+
+    def can_access_account(self, user_id: str, account_id: Optional[str], permission: str = "view") -> bool:
+        """Propiedad directa o cuenta compartida con el permiso indicado."""
+        if not account_id:
+            return False
+        if account_id in set(self.get_owned_account_ids(user_id)):
+            return True
+        return account_id in set(self.get_shared_account_ids(user_id, permission=permission))
+
+    def get_mutable_account_ids(self, user_id: str, permission: str) -> Set[str]:
+        """Cuentas sobre las que el usuario puede editar/borrar (propias + compartidas con permiso)."""
+        owned = set(self.get_owned_account_ids(user_id))
+        return owned.union(self.get_shared_account_ids(user_id, permission=permission))
+
     def can_access_transaction(self, user_id: str, row_id: int, permission: str = "view") -> bool:
         """Valida si el usuario puede operar sobre una transacción según ownership/compartición."""
-        if not self.supabase:
-            return False
         try:
-            tx = (
-                self.supabase.table("transactions")
-                .select("id, account_id")
-                .eq("id", int(row_id))
-                .limit(1)
-                .execute()
-            )
-            rows = tx.data or []
-            if not rows:
-                return False
-            account_id = rows[0].get("account_id")
-            if not account_id:
-                return False
-            owned = set(self.get_owned_account_ids(user_id))
-            if account_id in owned:
-                return True
-            shared = set(self.get_shared_account_ids(user_id, permission=permission))
-            return account_id in shared
+            return self.can_access_account(user_id, self.get_transaction_account_id(row_id), permission)
         except Exception:
             return False
 
@@ -472,6 +499,7 @@ class SupabaseService:
                     self.supabase.table("transactions")
                     .select("categoria, subcategoria")
                     .in_("account_id", account_ids)
+                    .is_("deleted_at", "null")
                     .order("id")
                     .range(offset, offset + batch - 1)
                     .execute()
@@ -505,18 +533,51 @@ class SupabaseService:
         return result
 
     def get_existing_transaction_ids(self, transaction_ids: List[str]) -> Set[str]:
+        """transaction_id ya guardados, incluidos los de la papelera (así no se reimportan)."""
         if not self.supabase or not transaction_ids:
             return set()
-        try:
+        unique_ids = list(dict.fromkeys(transaction_ids))
+        found: Set[str] = set()
+        chunk_size = 500
+        for i in range(0, len(unique_ids), chunk_size):
             r = (
                 self.supabase.table("transactions")
                 .select("transaction_id")
-                .in_("transaction_id", transaction_ids)
+                .in_("transaction_id", unique_ids[i : i + chunk_size])
                 .execute()
             )
-            return {row["transaction_id"] for row in (r.data or [])}
-        except Exception:
-            return set()
+            found.update(row["transaction_id"] for row in (r.data or []))
+        return found
+
+    def get_latest_balances(self, account_ids: List[str]) -> Dict[str, Optional[float]]:
+        """account_id -> saldo del último movimiento activo de esa cuenta."""
+        if not self.supabase or not account_ids:
+            return {}
+        try:
+            r = self.supabase.rpc("latest_balance_per_account", {"account_ids": account_ids}).execute()
+            return {
+                str(row["account_id"]): (float(row["saldo"]) if row.get("saldo") is not None else None)
+                for row in (r.data or [])
+            }
+        except Exception as e:
+            logger.warning("latest_balance_per_account no disponible (¿migración 39?): %s", e)
+        out: Dict[str, Optional[float]] = {}
+        for aid in account_ids:
+            rows = (
+                self.supabase.table("transactions")
+                .select("saldo")
+                .eq("account_id", aid)
+                .is_("deleted_at", "null")
+                .order("dt_date", desc=True)
+                .limit(1)
+                .execute()
+                .data
+                or []
+            )
+            if rows:
+                saldo = rows[0].get("saldo")
+                out[aid] = float(saldo) if saldo is not None else None
+        return out
 
     def insert_transactions(
         self, transactions: List[Dict[str, Any]]
@@ -775,35 +836,6 @@ class SupabaseService:
             ).execute()
         except Exception as e:
             print(f"[Supabase] upsert_investment_benchmark_series: {e}")
-
-    def list_user_transactions(
-        self, user_id: str, from_date: Optional[str] = None, to_date: Optional[str] = None
-    ) -> List[Dict[str, Any]]:
-        """Transacciones de las cuentas del usuario (mismo criterio que GET /transactions)."""
-        if not self.supabase:
-            return []
-        account_ids = self.get_user_account_ids(user_id)
-        if not account_ids:
-            return []
-        try:
-            q = (
-                self.supabase.table("transactions")
-                .select("*")
-                .in_("account_id", account_ids)
-            )
-            if from_date:
-                q = q.gte("dt_date", from_date)
-            if to_date:
-                q = q.lte("dt_date", f"{to_date}T23:59:59.999999")
-            response = q.order("dt_date", desc=False).limit(10000).execute()
-            data = list(response.data or [])
-            names = self.get_account_display_names(account_ids)
-            for row in data:
-                row["cuenta"] = names.get(row.get("account_id", ""), row.get("cuenta") or "Cuenta")
-            return data
-        except Exception as e:
-            print(f"[Supabase] list_user_transactions: {e}")
-            return []
 
     def list_dismissed_recurring_pattern_keys(self, user_id: str) -> Set[str]:
         if not self.supabase:

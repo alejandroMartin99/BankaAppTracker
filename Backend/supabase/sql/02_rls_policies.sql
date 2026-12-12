@@ -18,7 +18,8 @@ CREATE POLICY "transactions_select_linked"
   FOR SELECT
   TO authenticated
   USING (
-    account_id IN (
+    deleted_at IS NULL
+    AND account_id IN (
       SELECT ua.account_id
       FROM public.user_accounts ua
       WHERE ua.user_id = auth.uid()

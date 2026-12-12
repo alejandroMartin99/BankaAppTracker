@@ -216,7 +216,7 @@ export class ResumenComponent implements OnInit, OnDestroy {
     this.transactionService.getTransactions({
       from_date: this.fromDate || undefined,
       to_date: this.toDate || undefined,
-    }).subscribe({
+    }).pipe(takeUntil(this.destroy$)).subscribe({
       next: (res) => {
         this.ngZone.run(() => {
           const raw = res?.data;
@@ -248,7 +248,7 @@ export class ResumenComponent implements OnInit, OnDestroy {
   }
 
   private loadCategoryCatalog(): void {
-    this.transactionService.getCategoryCatalog().subscribe({
+    this.transactionService.getCategoryCatalog().pipe(takeUntil(this.destroy$)).subscribe({
       next: (res) => {
         this.ngZone.run(() => {
           if (res?.success && Array.isArray(res.categories)) {
@@ -340,7 +340,7 @@ export class ResumenComponent implements OnInit, OnDestroy {
   }
 
   private loadAccounts() {
-    this.transactionService.getAccounts().subscribe({
+    this.transactionService.getAccounts().pipe(takeUntil(this.destroy$)).subscribe({
       next: (res) => {
         this.ngZone.run(() => {
           const data = res?.data || [];
@@ -484,7 +484,6 @@ export class ResumenComponent implements OnInit, OnDestroy {
         this.ngZone.run(() => {
           this.deletingEdit = false;
           this.closeEditModal();
-          this.transactionService.dataRefresh$.next();
           this.cdr.detectChanges();
         });
       },
@@ -564,7 +563,6 @@ export class ResumenComponent implements OnInit, OnDestroy {
         this.ngZone.run(() => {
           this.savingEdit = false;
           this.closeEditModal();
-          this.transactionService.dataRefresh$.next();
           this.cdr.detectChanges();
         });
       },

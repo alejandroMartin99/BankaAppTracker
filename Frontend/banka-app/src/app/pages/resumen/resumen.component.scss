@@ -1,16 +1,16 @@
 .resumen-page {
   padding-bottom: 16px;
-  font-size: 11px;
+  font-size: var(--text-xs);
   max-width: 100%;
   overflow-x: hidden;
   min-width: 0;
 }
 
 .section-title {
-  font-size: 10px;
-  font-weight: 600;
+  font-size: var(--text-xs);
+  font-weight: var(--weight-semibold);
   text-transform: uppercase;
-  letter-spacing: 0.07em;
+  letter-spacing: var(--tracking-caps);
   color: var(--color-text-muted);
   margin: 0 0 10px 0;
 }
@@ -92,8 +92,8 @@
 }
 
 .summary-option-title {
-  font-size: 11px;
-  font-weight: 600;
+  font-size: var(--text-xs);
+  font-weight: var(--weight-semibold);
   color: var(--color-text);
   letter-spacing: -0.01em;
 }
@@ -102,10 +102,10 @@
   grid-column: 1 / -1;
   margin: 0;
   padding: 0;
-  font-size: 10px;
+  font-size: var(--text-2xs);
   line-height: 1.45;
   color: var(--color-text-muted);
-  font-weight: 400;
+  font-weight: var(--weight-regular);
 }
 
 .account-filters {
@@ -130,8 +130,8 @@
 
 .chip {
   padding: 6px 12px;
-  font-size: 11px;
-  font-weight: 600;
+  font-size: var(--text-xs);
+  font-weight: var(--weight-semibold);
   font-family: var(--font-sans);
   border: 1px solid color-mix(in srgb, var(--color-text) 12%, transparent);
   border-radius: 999px;
@@ -175,8 +175,8 @@
 }
 
 .calendar-title {
-  font-size: 17px;
-  font-weight: 600;
+  font-size: var(--text-md);
+  font-weight: var(--weight-semibold);
   margin: 0 0 16px 0;
   color: var(--color-text);
 }
@@ -191,13 +191,13 @@
     display: flex;
     flex-direction: column;
     gap: 6px;
-    font-size: 13px;
-    font-weight: 500;
+    font-size: var(--text-base);
+    font-weight: var(--weight-medium);
     color: var(--color-text-secondary);
 
     input[type="date"] {
       padding: 10px 12px;
-      font-size: 15px;
+      font-size: var(--text-base);
       font-family: var(--font-sans);
       border: 1px solid var(--color-border);
       border-radius: 8px;
@@ -215,8 +215,8 @@
 
 .btn-cancel {
   padding: 10px 18px;
-  font-size: 15px;
-  font-weight: 500;
+  font-size: var(--text-base);
+  font-weight: var(--weight-medium);
   font-family: var(--font-sans);
   background: transparent;
   border: none;
@@ -227,8 +227,8 @@
 
 .btn-apply {
   padding: 10px 18px;
-  font-size: 15px;
-  font-weight: 600;
+  font-size: var(--text-base);
+  font-weight: var(--weight-semibold);
   font-family: var(--font-sans);
   background: var(--color-text);
   border: none;
@@ -245,7 +245,7 @@
   gap: 12px;
   padding: 48px 24px;
   color: var(--color-text-muted);
-  font-size: 12px;
+  font-size: var(--text-sm);
 }
 
 .loading-spinner {
@@ -272,13 +272,13 @@
 
 .error-card p {
   margin: 0 0 12px 0;
-  font-size: 12px;
+  font-size: var(--text-sm);
 }
 
 .btn-retry {
   padding: 8px 16px;
-  font-size: 12px;
-  font-weight: 500;
+  font-size: var(--text-sm);
+  font-weight: var(--weight-medium);
   font-family: var(--font-sans);
   background: var(--color-text);
   color: var(--color-bg);
@@ -302,14 +302,14 @@
   justify-content: space-between;
   align-items: center;
   padding: 6px 0;
-  font-size: 12px;
+  font-size: var(--text-sm);
   font-variant-numeric: tabular-nums;
 
   &--balance {
     border-top: 1px solid var(--color-border-light);
     margin-top: 6px;
     padding-top: 10px;
-    font-weight: 700;
+    font-weight: var(--weight-semibold);
   }
 }
 
@@ -318,14 +318,16 @@
 }
 
 .totals-value {
-  font-weight: 600;
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  font-weight: var(--weight-semibold);
   color: var(--color-text);
 
   &.totals-gastos {
-    color: #ef4444;
+    color: var(--color-negative);
   }
   &.totals-ingresos {
-    color: #16a34a;
+    color: var(--color-positive);
   }
 }
 
@@ -379,8 +381,8 @@
 
 .category-name {
   flex: 1;
-  font-size: 12px;
-  font-weight: 600;
+  font-size: var(--text-sm);
+  font-weight: var(--weight-semibold);
   color: var(--color-text);
   min-width: 0;
 }
@@ -394,24 +396,26 @@
 }
 
 .category-share {
-  font-size: 10px;
-  font-weight: 600;
+  font-size: var(--text-2xs);
+  font-weight: var(--weight-semibold);
   font-variant-numeric: tabular-nums;
   text-align: right;
   justify-self: stretch;
 
   &--income {
-    color: #16a34a;
+    color: var(--color-positive);
   }
 
   &--expense {
-    color: #ef4444;
+    color: var(--color-negative);
   }
 }
 
 .category-amount {
-  font-size: 12px;
-  font-weight: 700;
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  font-size: var(--text-sm);
+  font-weight: var(--weight-semibold);
   letter-spacing: -0.02em;
   color: var(--color-text);
   font-variant-numeric: tabular-nums;
@@ -420,16 +424,16 @@
   white-space: nowrap;
 
   &--income {
-    color: #16a34a;
+    color: var(--color-positive);
   }
 
   &--expense {
-    color: #ef4444;
+    color: var(--color-negative);
   }
 }
 
 .category-chevron {
-  font-size: 10px;
+  font-size: var(--text-2xs);
   color: var(--color-text-muted);
 }
 
@@ -468,15 +472,17 @@
 
 .subcategory-name {
   flex: 1;
-  font-size: 11px;
-  font-weight: 500;
+  font-size: var(--text-xs);
+  font-weight: var(--weight-medium);
   color: var(--color-text);
   min-width: 0;
 }
 
 .subcategory-amount {
-  font-size: 11px;
-  font-weight: 600;
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  font-size: var(--text-xs);
+  font-weight: var(--weight-semibold);
   color: var(--color-text);
 }
 
@@ -493,7 +499,7 @@
   align-items: center;
   gap: 6px;
   padding: 3px 0;
-  font-size: 10px;
+  font-size: var(--text-2xs);
   line-height: 1.25;
   border-bottom: 1px solid rgba(0, 0, 0, 0.06);
   min-width: 0;
@@ -510,24 +516,26 @@
   text-overflow: ellipsis;
   white-space: nowrap;
   color: var(--color-text);
-  font-size: 10px;
-  font-weight: 500;
+  font-size: var(--text-2xs);
+  font-weight: var(--weight-medium);
 }
 
 .detail-date {
   flex-shrink: 0;
   color: var(--color-text-muted);
-  font-size: 9px;
+  font-size: var(--text-2xs);
 }
 
 .detail-amount {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
   flex-shrink: 0;
-  font-weight: 600;
-  font-size: 10px;
+  font-weight: var(--weight-semibold);
+  font-size: var(--text-2xs);
   color: var(--color-text);
 
   &--income {
-    color: #16a34a;
+    color: var(--color-positive);
   }
 }
 
@@ -535,8 +543,8 @@
   flex-shrink: 0;
   padding: 0 4px;
   border-radius: 2px;
-  font-size: 8px;
-  font-weight: 600;
+  font-size: var(--text-2xs);
+  font-weight: var(--weight-semibold);
 
   &.detail-account-revolut {
     background: rgba(0, 123, 255, 0.15);
@@ -544,7 +552,7 @@
   }
   &.detail-account-personal {
     background: rgba(34, 197, 94, 0.15);
-    color: #16a34a;
+    color: var(--color-positive);
   }
   &.detail-account-conjunta {
     background: rgba(168, 85, 247, 0.15);
@@ -601,7 +609,7 @@
 }
 
 .resumen-edit-modal-title {
-  font-size: 15px;
+  font-size: var(--text-base);
   margin-bottom: 10px;
 }
 
@@ -615,8 +623,8 @@
     display: flex;
     flex-direction: column;
     gap: 4px;
-    font-size: 11px;
-    font-weight: 500;
+    font-size: var(--text-xs);
+    font-weight: var(--weight-medium);
     color: var(--color-text-secondary);
 
     input,
@@ -625,7 +633,7 @@
       border-radius: 6px;
       border: 1px solid var(--color-border);
       background: var(--color-bg);
-      font-size: 12px;
+      font-size: var(--text-sm);
       font-family: var(--font-sans);
       color: var(--color-text);
     }
@@ -639,15 +647,15 @@
   border-radius: 6px;
   border: 1px solid var(--color-border);
   background: var(--color-bg);
-  font-size: 12px;
+  font-size: var(--text-sm);
   font-family: var(--font-sans);
   color: var(--color-text);
   box-sizing: border-box;
 }
 
 .edit-modal-error {
-  font-size: 11px;
-  color: #b91c1c;
+  font-size: var(--text-xs);
+  color: var(--color-negative);
   margin: -8px 0 8px 0;
 }
 
@@ -671,23 +679,23 @@
 .resumen-edit-popover .btn-cancel,
 .resumen-edit-popover .btn-apply {
   padding: 6px 14px;
-  font-size: 12px;
+  font-size: var(--text-sm);
   border-radius: 999px;
 }
 
 .resumen-edit-popover .btn-delete {
   padding: 6px 12px;
-  font-size: 12px;
-  font-weight: 500;
+  font-size: var(--text-sm);
+  font-weight: var(--weight-medium);
   font-family: var(--font-sans);
   background: transparent;
-  border: 1px solid #b91c1c;
-  color: #b91c1c;
+  border: 1px solid var(--color-negative);
+  color: var(--color-negative);
   cursor: pointer;
   border-radius: 999px;
 
   &:hover:not(:disabled) {
-    background: #b91c1c;
+    background: var(--color-negative);
     color: #fff;
   }
 
@@ -702,7 +710,7 @@
   text-align: center;
   padding: 48px 24px;
   color: var(--color-text-muted);
-  font-size: 13px;
+  font-size: var(--text-base);
 }
 
 .empty-icon {
@@ -714,6 +722,6 @@
 
 .empty-hint {
   margin-top: 8px;
-  font-size: 11px;
+  font-size: var(--text-xs);
   opacity: 0.8;
 }
