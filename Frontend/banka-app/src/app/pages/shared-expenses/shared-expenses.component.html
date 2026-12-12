@@ -140,7 +140,7 @@
 
     @if (showManageAccountsModal) {
       <div class="modal-overlay" (click)="closeManageAccountsModal()"></div>
-      <section class="manage-modal" role="dialog" aria-modal="true" aria-label="Gestionar cuentas compartidas">
+      <section appDialog (dismiss)="closeManageAccountsModal()" class="manage-modal" role="dialog" aria-modal="true" aria-label="Gestionar cuentas compartidas">
         <h3 class="manage-modal-title">Privacidad de saldos compartidos</h3>
         <p class="manage-modal-text">
           Elige si quieres mostrar en esta pantalla los importes pagados por la otra persona en cuentas vinculadas.

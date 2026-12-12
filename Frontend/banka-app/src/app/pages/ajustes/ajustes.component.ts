@@ -10,6 +10,7 @@ import { TransactionService } from '../../services/transaction.service';
 import { AuthService } from '../../services/auth.service';
 import { getTransactionIconInfo } from '../../utils/transaction-icons';
 import { isOtherCategory as isTxOtherCategory } from '../../utils/category-utils';
+import { DialogDirective } from '../../directives/dialog.directive';
 
 interface EditSubcategoryGroup {
   subcategoria: string;
@@ -58,7 +59,7 @@ const ADD_NEW_SUBCATEGORY = '__ADD_NEW__';
 @Component({
   selector: 'app-ajustes',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [CommonModule, FormsModule, DialogDirective],
   templateUrl: './ajustes.component.html',
   styleUrl: './ajustes.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

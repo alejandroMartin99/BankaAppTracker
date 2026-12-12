@@ -12,7 +12,7 @@
 </div>
 @if (showCalendar) {
   <div class="calendar-overlay" (click)="closeCalendar()"></div>
-  <div class="calendar-popover">
+  <div appDialog (dismiss)="closeCalendar()" class="calendar-popover">
     <h3 class="calendar-title">Seleccionar rango</h3>
     <div class="calendar-fields">
       <label>

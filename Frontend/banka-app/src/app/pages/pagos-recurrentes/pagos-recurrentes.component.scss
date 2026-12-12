@@ -67,8 +67,10 @@
   cursor: pointer;
   transition: background 0.15s;
 
-  &:hover {
-    background: var(--color-border-light);
+  @media (hover: hover) {
+    &:hover {
+      background: var(--color-border-light);
+    }
   }
 }
 

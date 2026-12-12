@@ -1,6 +1,7 @@
 import { Component, EventEmitter, Input, Output } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
+import { DialogDirective } from '../../directives/dialog.directive';
 
 export type DatePreset = 'all' | 'month' | '30d' | '3m' | 'year' | 'custom';
 
@@ -33,7 +34,7 @@ export function rangeForPreset(preset: DatePreset, now = new Date()): { from: st
 @Component({
   selector: 'app-date-range-chips',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [CommonModule, FormsModule, DialogDirective],
   templateUrl: './date-range-chips.component.html',
   styleUrl: './date-range-chips.component.scss',
 })

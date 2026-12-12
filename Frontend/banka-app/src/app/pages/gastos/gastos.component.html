@@ -8,21 +8,28 @@
   <section class="balance-section">
     <h2 class="section-title ui-section-title">Saldos</h2>
     @if (loadingBalances) {
-      <div class="balance-skeleton">
-        <div class="skeleton-card"></div>
-        <div class="skeleton-card"></div>
-        <div class="skeleton-card"></div>
+      <div class="balance-cards" aria-busy="true" aria-label="Cargando saldos">
+        @for (i of [1, 2, 3, 4]; track i) {
+          <div class="balance-card skeleton-balance-card" aria-hidden="true">
+            <span class="skeleton-line skeleton-line--header"></span>
+            <span class="skeleton-line skeleton-line--amount"></span>
+            <span class="skeleton-stats">
+              <span class="skeleton-line skeleton-line--stat"></span>
+              <span class="skeleton-line skeleton-line--stat"></span>
+            </span>
+          </div>
+        }
       </div>
     } @else if (balanceEntries.length > 0) {
       <div class="balance-cards">
         @for (entry of balanceEntries; track entry[0]) {
-          <div class="balance-card balance-card-grid">
+          <div class="balance-card">
             <span class="balance-header">{{ getAccountLabel(entry[0]) }}</span>
-            <span class="balance-label">Gastos</span>
-            <span class="balance-label">Ingresos</span>
             <span class="balance-amount">{{ privacy.hideBalances() ? '***' : (entry[1] | number:'1.2-2':'es') + ' €' }}</span>
-            <span class="balance-stat-value balance-gastos">{{ privacy.hideBalances() ? '***' : (gastosByAccount(entry[0]) | number:'1.2-2':'es') + ' €' }}</span>
-            <span class="balance-stat-value balance-ingresos">{{ privacy.hideBalances() ? '***' : (ingresosByAccount(entry[0]) | number:'1.2-2':'es') + ' €' }}</span>
+            <div class="balance-stats">
+              <span class="balance-stat-value balance-gastos" title="Gastos">{{ privacy.hideBalances() ? '***' : (gastosByAccount(entry[0]) | number:'1.2-2':'es') + ' €' }}</span>
+              <span class="balance-stat-value balance-ingresos" title="Ingresos">{{ privacy.hideBalances() ? '***' : (ingresosByAccount(entry[0]) | number:'1.2-2':'es') + ' €' }}</span>
+            </div>
           </div>
         }
       </div>

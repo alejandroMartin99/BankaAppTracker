@@ -6,10 +6,36 @@ import { takeUntil } from 'rxjs/operators';
 import { TransactionService } from '../../services/transaction.service';
 import { Transaction } from '../../models/transaction.model';
 import { PrivacyService } from '../../services/privacy.service';
+import { DialogDirective } from '../../directives/dialog.directive';
 
 const MONTHS = 12;
 const MONTH_NAMES = ['Ene', 'Feb', 'Mar', 'Abr', 'May', 'Jun', 'Jul', 'Ago', 'Sep', 'Oct', 'Nov', 'Dic'];
 const EXCLUDE_THRESHOLD = 5000;
+/** Margen superior del área (en % del alto) para que el pico no toque el borde */
+const FLOW_TOP_PAD = 8;
+
+export type ChartPeriod = '12m' | number;
+
+export interface FlowChartPoint {
+  monthKey: string;
+  label: string;
+  total: number;
+  xPct: number;
+  yPct: number;
+}
+
+/** Gráfico de barras: posiciones en % del área del gráfico. */
+export interface FlowChart {
+  /** Una columna por mes del eje; los meses sin datos no tienen barra */
+  slots: { monthKey: string; label: string; hasData: boolean }[];
+  points: FlowChartPoint[];
+  avgPct: number | null;
+  ticks: { value: number; topPct: number }[];
+}
+
+function monthKeyOf(d: Date): string {
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+}
 
 export interface MonthBar {
   monthKey: string;
@@ -83,12 +109,30 @@ export interface SubcategoryDetailTableRow {
   selector: 'app-charts',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [CommonModule, FormsModule],
+  imports: [CommonModule, FormsModule, DialogDirective],
   templateUrl: './charts.component.html',
   styleUrl: './charts.component.scss',
 })
 export class ChartsComponent implements OnInit, OnDestroy {
+  /** Movimientos del periodo seleccionado */
   transactions: Transaction[] = [];
+  private allTransactions: Transaction[] = [];
+  period: ChartPeriod = '12m';
+  availableYears: number[] = [];
+  /** Cuenta por gráfico; '' = todas */
+  expenseAccount = '';
+  incomeAccount = '';
+  availableAccounts: string[] = [];
+  expenseChart: FlowChart | null = null;
+  incomeChart: FlowChart | null = null;
+  categoryDetailChart: FlowChart | null = null;
+  selectedExpenseMonth: string | null = null;
+  selectedIncomeMonth: string | null = null;
+  selectedDetailMonth: string | null = null;
+  /** Vista por año: meses iniciales sin datos que se dejan como hueco en el eje */
+  private leadingEmptyMonths: string[] = [];
+  /** Año en curso: meses que aún no han llegado */
+  private trailingEmptyMonths: string[] = [];
   loading = false;
   error: string | null = null;
   private destroy$ = new Subject<void>();
@@ -196,13 +240,54 @@ export class ChartsComponent implements OnInit, OnDestroy {
     this.destroy$.complete();
   }
 
-  private getDateRange(): { from: string; to: string } {
-    const to = new Date();
-    const from = new Date(to.getFullYear(), to.getMonth() - (MONTHS - 1), 1);
-    return {
-      from: from.toISOString().slice(0, 10),
-      to: to.toISOString().slice(0, 10)
-    };
+  /** Meses del periodo (año en curso: hasta el mes actual) */
+  private periodMonthKeys(): string[] {
+    const now = new Date();
+    const keys: string[] = [];
+    if (this.period === '12m') {
+      for (let i = MONTHS - 1; i >= 0; i--) {
+        keys.push(monthKeyOf(new Date(now.getFullYear(), now.getMonth() - i, 1)));
+      }
+      return keys;
+    }
+    const lastMonth = this.period === now.getFullYear() ? now.getMonth() : 11;
+    for (let m = 0; m <= lastMonth; m++) {
+      keys.push(`${this.period}-${String(m + 1).padStart(2, '0')}`);
+    }
+    return keys;
+  }
+
+  get periodLabel(): string {
+    return this.period === '12m' ? 'últimos 12 meses' : String(this.period);
+  }
+
+  setPeriod(period: ChartPeriod): void {
+    if (this.period === period) return;
+    this.period = period;
+    this.applyPeriod();
+  }
+
+  setAccountFilter(kind: 'expense' | 'income', account: string): void {
+    if (kind === 'expense') {
+      if (this.expenseAccount === account) return;
+      this.expenseAccount = account;
+      this.selectedExpenseMonth = null;
+    } else {
+      if (this.incomeAccount === account) return;
+      this.incomeAccount = account;
+      this.selectedIncomeMonth = null;
+    }
+    this.buildAnalysis();
+  }
+
+  private applyPeriod(): void {
+    const keys = new Set(this.periodMonthKeys());
+    this.transactions = this.allTransactions.filter(t => keys.has((t.dt_date || '').slice(0, 7)));
+    this.selectedExpenseMonth = null;
+    this.selectedIncomeMonth = null;
+    this.buildAnalysis();
+    this.ensureBalanceChartAccount();
+    this.recomputeBalanceChartData();
   }
 
   loadData(): void {
@@ -210,16 +295,12 @@ export class ChartsComponent implements OnInit, OnDestroy {
       this.loading = true;
     }
     this.error = null;
-    const { from, to } = this.getDateRange();
-    this.transactionService.getTransactions({
-      from_date: from,
-      to_date: to
-    }).subscribe({
+    this.transactionService.getTransactions().subscribe({
       next: (res) => {
         this.ngZone.run(() => {
           const raw = res?.data;
           const arr = Array.isArray(raw) ? raw : (Array.isArray((raw as any)?.data) ? (raw as any).data : []);
-          this.transactions = arr.map((t: any) => ({
+          this.allTransactions = arr.map((t: any) => ({
             id: t.id,
             dt_date: t.dt_date || t.transaction_date || '',
             importe: typeof t.importe === 'number' ? t.importe : parseFloat(t.importe) || 0,
@@ -229,10 +310,19 @@ export class ChartsComponent implements OnInit, OnDestroy {
             subcategoria: t.subcategoria || '',
             descripcion: t.descripcion || t.description || ''
           }));
+          const years = new Set<number>();
+          for (const t of this.allTransactions) {
+            const y = Number((t.dt_date || '').slice(0, 4));
+            if (y > 1900) years.add(y);
+          }
+          this.availableYears = Array.from(years).sort((a, b) => b - a);
+          if (this.period !== '12m' && !years.has(this.period)) this.period = '12m';
+          const accounts = new Set(this.allTransactions.map(t => (t.cuenta || '').trim()).filter(Boolean));
+          this.availableAccounts = Array.from(accounts).sort((a, b) => a.localeCompare(b, 'es', { sensitivity: 'base' }));
+          if (!accounts.has(this.expenseAccount)) this.expenseAccount = '';
+          if (!accounts.has(this.incomeAccount)) this.incomeAccount = '';
           this.loading = false;
-          this.buildAnalysis();
-          this.ensureBalanceChartAccount();
-          this.recomputeBalanceChartData();
+          this.applyPeriod();
           this.cdr.detectChanges();
         });
       },
@@ -246,12 +336,16 @@ export class ChartsComponent implements OnInit, OnDestroy {
     });
   }
 
+  private inAccount(t: Transaction, account: string): boolean {
+    return !account || (t.cuenta || '').trim() === account;
+  }
+
   private expenseOnly(t: Transaction): boolean {
-    return (t.importe || 0) < 0 && (t.categoria || '') !== 'Transferencia';
+    return (t.importe || 0) < 0 && (t.categoria || '') !== 'Transferencia' && this.inAccount(t, this.expenseAccount);
   }
 
   private incomeOnly(t: Transaction): boolean {
-    return (t.importe || 0) > 0 && (t.categoria || '') !== 'Transferencia';
+    return (t.importe || 0) > 0 && (t.categoria || '') !== 'Transferencia' && this.inAccount(t, this.incomeAccount);
   }
 
   /** Movimientos con importe absoluto &gt; 5000 € (para el popup, gastos e ingresos) */
@@ -287,15 +381,16 @@ export class ChartsComponent implements OnInit, OnDestroy {
   }
 
   private buildAnalysis(): void {
-    const to = new Date();
     const byMonth = new Map<string, number>();
     const byMonthIncome = new Map<string, number>();
-    for (let i = 0; i < MONTHS; i++) {
-      const d = new Date(to.getFullYear(), to.getMonth() - i, 1);
-      const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+    for (const key of this.periodMonthKeys()) {
       byMonth.set(key, 0);
       byMonthIncome.set(key, 0);
     }
+    this.categoryMonthlySeriesExpenses = {};
+    this.categoryAvgPerMonthExpenses = {};
+    this.categoryMonthlySeriesIncome = {};
+    this.categoryAvgPerMonthIncome = {};
 
     for (const t of this.transactions) {
       const dt = (t.dt_date || '').slice(0, 7);
@@ -314,6 +409,15 @@ export class ChartsComponent implements OnInit, OnDestroy {
     let totals = entries.map(([, v]) => v);
     let incomeTotals = incomeEntries.map(([, v]) => v);
     const firstAnyValue = totals.findIndex((v, i) => v > 0 || incomeTotals[i] > 0);
+    this.leadingEmptyMonths =
+      this.period !== '12m' && firstAnyValue > 0 ? entries.slice(0, firstAnyValue).map(([k]) => k) : [];
+    this.trailingEmptyMonths = [];
+    if (this.period !== '12m') {
+      const lastKey = entries.length ? entries[entries.length - 1]![0] : '';
+      for (let m = Number(lastKey.slice(5, 7)) + 1; lastKey && m <= 12; m++) {
+        this.trailingEmptyMonths.push(`${this.period}-${String(m).padStart(2, '0')}`);
+      }
+    }
     if (firstAnyValue >= 0) {
       entries = entries.slice(firstAnyValue);
       incomeEntries = incomeEntries.slice(firstAnyValue);
@@ -321,7 +425,13 @@ export class ChartsComponent implements OnInit, OnDestroy {
       incomeTotals = incomeEntries.map(([, v]) => v);
     }
     const totalSum = totals.reduce((s, v) => s + v, 0);
-    this.averageSpending = totals.length > 0 ? totalSum / totals.length : 0;
+    const openMonth = monthKeyOf(new Date());
+    const closedIdx = entries.map(([k], i) => (k === openMonth ? -1 : i)).filter(i => i >= 0);
+    const avgOf = (vals: number[]) => {
+      const pool = closedIdx.length ? closedIdx.map(i => vals[i]!) : vals;
+      return pool.length ? pool.reduce((s, v) => s + v, 0) / pool.length : 0;
+    };
+    this.averageSpending = avgOf(totals);
     this.totalPeriodSpending = totalSum;
 
     const maxMonth = totals.length > 0 ? Math.max(...totals) : 0;
@@ -347,7 +457,7 @@ export class ChartsComponent implements OnInit, OnDestroy {
 
     // Ingresos por mes: mismos meses que gastos, escala = máximo
     const incomeSum = incomeTotals.reduce((s, v) => s + v, 0);
-    this.averageIncome = incomeTotals.length > 0 ? incomeSum / incomeTotals.length : 0;
+    this.averageIncome = avgOf(incomeTotals);
     const maxIncome = incomeTotals.length > 0 ? Math.max(...incomeTotals) : 0;
     this.incomeScaleRef = Math.max(1, maxIncome);
     this.incomeBars = incomeEntries.map(([monthKey, total]) => {
@@ -440,6 +550,93 @@ export class ChartsComponent implements OnInit, OnDestroy {
       });
     }
     this.categoryAnalysisIncome = incomeCatRows.sort((a, b) => b.total - a.total);
+
+    this.expenseChart = this.buildFlowChart(this.monthlyBars, this.averageSpending);
+    this.incomeChart = this.hasAnyIncome() ? this.buildFlowChart(this.incomeBars, this.averageIncome) : null;
+  }
+
+  private buildFlowChart(
+    rows: { monthKey: string; label: string; total: number }[],
+    average: number,
+    leadingEmpty: string[] = this.leadingEmptyMonths,
+    trailingEmpty: string[] = this.trailingEmptyMonths
+  ): FlowChart | null {
+    if (!rows.length) return null;
+    const lead = leadingEmpty.length;
+    const n = lead + rows.length + trailingEmpty.length;
+    const max = Math.max(...rows.map(r => r.total), average, 1);
+    const step = this.niceStep(max / 3);
+    const top = Math.ceil(max / step) * step;
+    const yPct = (v: number) => FLOW_TOP_PAD + (1 - v / top) * (100 - FLOW_TOP_PAD);
+    const points: FlowChartPoint[] = rows.map((r, i) => ({
+      monthKey: r.monthKey,
+      label: r.label,
+      total: r.total,
+      xPct: ((lead + i + 0.5) / n) * 100,
+      yPct: yPct(r.total),
+    }));
+    const emptySlot = (k: string) => ({ monthKey: k, label: MONTH_NAMES[Number(k.slice(5, 7)) - 1] ?? k, hasData: false });
+    const slots = [
+      ...leadingEmpty.map(emptySlot),
+      ...rows.map(r => ({ monthKey: r.monthKey, label: r.label.slice(0, 3), hasData: true })),
+      ...trailingEmpty.map(emptySlot),
+    ];
+    const ticks: { value: number; topPct: number }[] = [];
+    for (let v = step; v <= top + 0.001; v += step) ticks.push({ value: v, topPct: yPct(v) });
+    return {
+      slots,
+      points,
+      avgPct: average > 0 ? yPct(average) : null,
+      ticks,
+    };
+  }
+
+  private niceStep(raw: number): number {
+    if (raw <= 0) return 1;
+    const pow = Math.pow(10, Math.floor(Math.log10(raw)));
+    const f = raw / pow;
+    const nice = f <= 1 ? 1 : f <= 2 ? 2 : f <= 2.5 ? 2.5 : f <= 5 ? 5 : 10;
+    return nice * pow;
+  }
+
+  toggleFlowMonth(kind: 'expense' | 'income' | 'detail', monthKey: string): void {
+    if (kind === 'expense') {
+      this.selectedExpenseMonth = this.selectedExpenseMonth === monthKey ? null : monthKey;
+    } else if (kind === 'income') {
+      this.selectedIncomeMonth = this.selectedIncomeMonth === monthKey ? null : monthKey;
+    } else {
+      this.selectedDetailMonth = this.selectedDetailMonth === monthKey ? null : monthKey;
+    }
+  }
+
+  get totalPeriodIncome(): number {
+    return this.incomeBars.reduce((s, b) => s + b.total, 0);
+  }
+
+  flowSelectedPoint(chart: FlowChart | null, monthKey: string | null): FlowChartPoint | null {
+    if (!chart || !monthKey) return null;
+    return chart.points.find(p => p.monthKey === monthKey) ?? null;
+  }
+
+  /** Variación de un mes frente a la media del periodo, en % */
+  vsAverage(value: number, average: number): number {
+    return average > 0 ? ((value - average) / average) * 100 : 0;
+  }
+
+  formatMonthYear(monthKey: string): string {
+    const [y, m] = monthKey.split('-').map(Number);
+    if (!y || !m) return monthKey;
+    const text = new Date(y, m - 1, 1).toLocaleDateString('es-ES', { month: 'long', year: 'numeric' });
+    return text.charAt(0).toUpperCase() + text.slice(1);
+  }
+
+  formatCompactAmount(value: number): string {
+    if (this.privacy.hideBalances()) return '***';
+    if (Math.abs(value) >= 1000) {
+      const k = value / 1000;
+      return `${Number.isInteger(k) ? k.toFixed(0) : k.toFixed(1).replace('.', ',')}k`;
+    }
+    return String(Math.round(value));
   }
 
   get balanceChartAccounts(): string[] {
@@ -654,7 +851,6 @@ export class ChartsComponent implements OnInit, OnDestroy {
       this.balanceHistoryMaxCache = 1;
       return;
     }
-    const currentYear = new Date().getFullYear();
     const byDay = new Map<
       string,
       { first: { dt: string; saldo: number; importe: number }; last: { dt: string; saldo: number; importe: number } }
@@ -666,7 +862,6 @@ export class ChartsComponent implements OnInit, OnDestroy {
       const dt = (t.dt_date || '').trim();
       const dateKey = dt.slice(0, 10);
       if (!dateKey) continue;
-      if (Number(dateKey.slice(0, 4)) !== currentYear) continue;
       const importe = typeof t.importe === 'number' ? t.importe : parseFloat(String(t.importe)) || 0;
       const snap = { dt, saldo: t.saldo, importe };
       const prev = byDay.get(dateKey);
@@ -811,14 +1006,6 @@ export class ChartsComponent implements OnInit, OnDestroy {
     return (isExpense && pct < 0) || (!isExpense && pct > 0);
   }
 
-  formatScaleRef(): string {
-    return this.formatAmount(this.chartScaleRef);
-  }
-
-  formatIncomeScaleRef(): string {
-    return this.formatAmount(this.incomeScaleRef);
-  }
-
   hasAnyIncome(): boolean {
     return this.incomeBars.some(b => b.total > 0);
   }
@@ -833,28 +1020,6 @@ export class ChartsComponent implements OnInit, OnDestroy {
   getIncomeTableRows(): CategoryAnalysis[] {
     if (!this.excludeUnder1PctIncome) return this.categoryAnalysisIncome;
     return this.categoryAnalysisIncome.filter(r => r.pctOfTotal >= 1);
-  }
-
-  /** Ticks del eje Y para gastos (25%, 50%, 75% del máximo) */
-  yTicks(): number[] {
-    if (this.chartScaleRef <= 0) return [];
-    const factors = [0.75, 0.5, 0.25];
-    return factors.map(f => {
-      const raw = this.chartScaleRef * f;
-      const rounded = Math.ceil(raw / 10);
-      return Math.max(10, rounded * 10);
-    });
-  }
-
-  /** Ticks del eje Y para ingresos */
-  incomeYTicks(): number[] {
-    if (this.incomeScaleRef <= 0) return [];
-    const factors = [0.75, 0.5, 0.25];
-    return factors.map(f => {
-      const raw = this.incomeScaleRef * f;
-      const rounded = Math.ceil(raw / 10);
-      return Math.max(10, rounded * 10);
-    });
   }
 
   /** Datos para vista por categorías (gastos): eje X = categorías, Y = dinero, una línea por mes */
@@ -1212,6 +1377,12 @@ export class ChartsComponent implements OnInit, OnDestroy {
         : 0;
       return { monthKey, monthLabel, total, vsAvgPct: vs, heightPct };
     });
+    const months = isExpense ? this.monthlyBars : this.incomeBars;
+    this.categoryDetailChart = this.buildFlowChart(
+      months.map(b => ({ monthKey: b.monthKey, label: b.label, total: series.get(b.monthKey) || 0 })),
+      avg
+    );
+    this.selectedDetailMonth = null;
     this.categoryDetailViewMode = 'categoria';
     this.categoryDetailSubLineChart = null;
     this.categoryDetailFocusedSubcategoria = null;

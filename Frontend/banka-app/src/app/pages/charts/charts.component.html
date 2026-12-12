@@ -3,6 +3,78 @@
     <h1 class="charts-title">Gastos | Ingresos | Saldo</h1>
   </header>
 
+  @if (availableYears.length > 0) {
+    <div class="charts-period" role="group" aria-label="Periodo">
+      <button type="button" class="ui-chip" [class.active]="period === '12m'" (click)="setPeriod('12m')">
+        Últimos 12 meses
+      </button>
+      @for (y of availableYears; track y) {
+        <button type="button" class="ui-chip" [class.active]="period === y" (click)="setPeriod(y)">{{ y }}</button>
+      }
+    </div>
+  }
+
+  <ng-template #accountChips let-kind="kind" let-value="value">
+    @if (availableAccounts.length > 1) {
+      <div class="flow-accounts" role="group" [attr.aria-label]="kind === 'expense' ? 'Cuenta de gastos' : 'Cuenta de ingresos'">
+        <button type="button" class="ui-chip" [class.active]="!value" [attr.aria-pressed]="!value" (click)="setAccountFilter(kind, '')">
+          Todas
+        </button>
+        @for (acc of availableAccounts; track acc) {
+          <button type="button" class="ui-chip" [class.active]="value === acc" [attr.aria-pressed]="value === acc" (click)="setAccountFilter(kind, acc)">{{ acc }}</button>
+        }
+      </div>
+    }
+  </ng-template>
+
+  <ng-template #flowChart let-chart="chart" let-tone="tone" let-selected="selected" let-kind="kind">
+    <div class="flow" [class.flow--income]="tone === 'income'">
+      <div class="flow-plot">
+        @for (t of chart.ticks; track t.value) {
+          <div class="flow-grid" [style.top.%]="t.topPct">
+            <span class="flow-grid-label">{{ formatCompactAmount(t.value) }}</span>
+          </div>
+        }
+        @for (p of chart.points; track p.monthKey) {
+          <div
+            class="flow-bar"
+            [class.flow-bar--active]="p.monthKey === selected"
+            [class.flow-bar--dim]="selected && p.monthKey !== selected"
+            [style.left.%]="p.xPct"
+            [style.top.%]="p.yPct"
+            [style.width.%]="62 / chart.slots.length"
+          ></div>
+        }
+        @if (chart.avgPct != null) {
+          <svg class="flow-svg" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+            <line class="flow-avg" x1="0" x2="100" [attr.y1]="chart.avgPct" [attr.y2]="chart.avgPct" />
+          </svg>
+        }
+        <div class="flow-hits">
+          @for (s of chart.slots; track s.monthKey) {
+            <button
+              type="button"
+              class="flow-hit"
+              [disabled]="!s.hasData"
+              [attr.aria-label]="formatMonthYear(s.monthKey)"
+              [attr.aria-pressed]="s.monthKey === selected"
+              (click)="toggleFlowMonth(kind, s.monthKey)"
+            ></button>
+          }
+        </div>
+      </div>
+      <div class="flow-x" [style.grid-template-columns]="'repeat(' + chart.slots.length + ', minmax(0, 1fr))'">
+        @for (s of chart.slots; track s.monthKey) {
+          <span
+            class="flow-x-label"
+            [class.flow-x-label--empty]="!s.hasData"
+            [class.flow-x-label--active]="s.monthKey === selected"
+          >{{ s.label }}</span>
+        }
+      </div>
+    </div>
+  </ng-template>
+
   @if (error) {
     <div class="charts-error">
       <p>{{ error }}</p>
@@ -26,42 +98,38 @@
 
     <!-- Gastos: gráfica (ojo abre popup por categorías) -->
     <section class="charts-card charts-card--chart">
-      <h3 class="charts-subtitle">Gastos</h3>
-      <div class="charts-chart-wrap">
-        @if (averageSpending > 0 && chartScaleRef > 0) {
-          <div
-            class="charts-avg-line"
-            [style.bottom.%]="(averageSpending / chartScaleRef) * 100"
-          ></div>
+      <div class="flow-head">
+        <span class="label-caps">Gastos · {{ periodLabel }}</span>
+        @if (flowSelectedPoint(expenseChart, selectedExpenseMonth); as p) {
+          @let vs = vsAverage(p.total, averageSpending);
+          <span class="flow-amount">{{ formatAmount(p.total) }}</span>
+          <span class="flow-sub">
+            {{ formatMonthYear(p.monthKey) }} ·
+            <span [class.flow-delta--bad]="vs > 0" [class.flow-delta--good]="vs < 0">
+              {{ vs > 0 ? '+' : '' }}{{ formatPercent(vs) }} vs media
+            </span>
+          </span>
+          <button type="button" class="flow-link" (click)="openCategoryChartModal(true, p.monthKey)">Ver por categoría</button>
+        } @else {
+          <span class="flow-amount">{{ formatAmount(totalPeriodSpending) }}</span>
+          <span class="flow-sub">Media {{ formatAmount(averageSpending) }}/mes@if (monthsAboveAvg > 0) { · {{ monthsAboveAvg }} {{ monthsAboveAvg === 1 ? 'mes' : 'meses' }} por encima}</span>
         }
-        <div class="charts-y-labels">
-          @for (v of yTicks(); track v) {
-            <span class="charts-y-label">{{ formatAmount(v) }}</span>
-          }
-        </div>
-        <div class="charts-bars-wrap">
-          @for (bar of monthlyBars; track bar.monthKey) {
-            <div class="charts-bar-cell charts-bar-cell--clickable" (click)="openCategoryChartModal(true, bar.monthKey)">
-              <div class="charts-bar-outer">
-                <div
-                  class="charts-bar"
-                  [style.height.%]="bar.heightPct"
-                  [class.charts-bar--over]="bar.aboveAverage"
-                  [title]="bar.label + ': ' + formatAmount(bar.total)"
-                ></div>
-              </div>
-              <span class="charts-bar-label">{{ bar.label }}</span>
-              <span class="charts-bar-value">{{ formatAmount(bar.total) }}</span>
-            </div>
-          }
-        </div>
       </div>
+      <ng-container [ngTemplateOutlet]="accountChips" [ngTemplateOutletContext]="{ kind: 'expense', value: expenseAccount }" />
+      @if (expenseChart && totalPeriodSpending > 0) {
+        <ng-container
+          [ngTemplateOutlet]="flowChart"
+          [ngTemplateOutletContext]="{ chart: expenseChart, tone: 'expense', selected: selectedExpenseMonth, kind: 'expense' }"
+        />
+      } @else {
+        <p class="charts-empty">No hay gastos en {{ periodLabel }}@if (expenseAccount) { para {{ expenseAccount }}}.</p>
+      }
     </section>
 
     <!-- Gastos: tabla por categoría -->
     <section class="charts-card charts-card--analysis">
       <div class="charts-table-header">
-        <h3 class="charts-subtitle">Gastos · Por categoría</h3>
+        <h3 class="charts-subtitle">Gastos · Por categoría@if (expenseAccount) { · {{ expenseAccount }}}</h3>
         <label class="charts-table-filter">
           <input type="checkbox" [(ngModel)]="excludeUnder1PctExpenses" />
           <span>Excluir categorías &lt; 1 % del total</span>
@@ -82,7 +150,7 @@
             @for (row of getExpensesTableRows(); track row.categoria) {
               @let vs = lastMonthVsAvgPresentation(row);
               <tr class="charts-tr--clickable" (click)="openCategoryDetail(row.categoria, true)">
-                <td class="charts-td-cat">{{ row.categoria }}</td>
+                <td class="charts-td-cat"><button type="button" class="charts-row-btn">{{ row.categoria }}</button></td>
                 <td class="charts-td-num">{{ formatAmount(row.total) }}</td>
                 <td class="charts-td-num">{{ formatAmount(row.avgPerMonth) }}</td>
                 <td class="charts-td-num">{{ formatPercent(row.pctOfTotal) }}</td>
@@ -104,46 +172,40 @@
 
     <!-- Ingresos: gráfica (ojo abre popup por categorías) -->
     <section class="charts-card charts-card--chart charts-card--income">
-      <h3 class="charts-subtitle">Ingresos</h3>
-      @if (hasAnyIncome()) {
-        <div class="charts-chart-wrap charts-chart-wrap--compact">
-          @if (averageIncome > 0 && incomeScaleRef > 0) {
-            <div
-              class="charts-avg-line charts-avg-line--income"
-              [style.bottom.%]="(averageIncome / incomeScaleRef) * 100"
-            ></div>
+      <div class="flow-head">
+        <span class="label-caps">Ingresos · {{ periodLabel }}</span>
+        @if (incomeChart) {
+          @if (flowSelectedPoint(incomeChart, selectedIncomeMonth); as p) {
+            @let vs = vsAverage(p.total, averageIncome);
+            <span class="flow-amount">{{ formatAmount(p.total) }}</span>
+            <span class="flow-sub">
+              {{ formatMonthYear(p.monthKey) }} ·
+              <span [class.flow-delta--good]="vs > 0" [class.flow-delta--bad]="vs < 0">
+                {{ vs > 0 ? '+' : '' }}{{ formatPercent(vs) }} vs media
+              </span>
+            </span>
+            <button type="button" class="flow-link" (click)="openCategoryChartModal(false, p.monthKey)">Ver por categoría</button>
+          } @else {
+            <span class="flow-amount">{{ formatAmount(totalPeriodIncome) }}</span>
+            <span class="flow-sub">Media {{ formatAmount(averageIncome) }}/mes</span>
           }
-          <div class="charts-y-labels">
-            @for (v of incomeYTicks(); track v) {
-              <span class="charts-y-label">{{ formatAmount(v) }}</span>
-            }
-          </div>
-          <div class="charts-bars-wrap">
-            @for (bar of incomeBars; track bar.monthKey) {
-              <div class="charts-bar-cell charts-bar-cell--clickable" (click)="openCategoryChartModal(false, bar.monthKey)">
-                <div class="charts-bar-outer">
-                  <div
-                    class="charts-bar charts-bar--income"
-                    [style.height.%]="bar.heightPct"
-                    [class.charts-bar--income-over]="bar.aboveAverage"
-                    [title]="bar.label + ': ' + formatAmount(bar.total)"
-                  ></div>
-                </div>
-                <span class="charts-bar-label">{{ bar.label }}</span>
-                <span class="charts-bar-value">{{ formatAmount(bar.total) }}</span>
-              </div>
-            }
-          </div>
-        </div>
+        }
+      </div>
+      <ng-container [ngTemplateOutlet]="accountChips" [ngTemplateOutletContext]="{ kind: 'income', value: incomeAccount }" />
+      @if (incomeChart) {
+        <ng-container
+          [ngTemplateOutlet]="flowChart"
+          [ngTemplateOutletContext]="{ chart: incomeChart, tone: 'income', selected: selectedIncomeMonth, kind: 'income' }"
+        />
       } @else {
-        <p class="charts-empty">No hay ingresos en los últimos 12 meses.</p>
+        <p class="charts-empty">No hay ingresos en {{ periodLabel }}@if (incomeAccount) { para {{ incomeAccount }}}.</p>
       }
     </section>
 
     <!-- Ingresos: tabla por categoría -->
     <section class="charts-card charts-card--analysis">
       <div class="charts-table-header">
-        <h3 class="charts-subtitle">Ingresos · Por categoría</h3>
+        <h3 class="charts-subtitle">Ingresos · Por categoría@if (incomeAccount) { · {{ incomeAccount }}}</h3>
         <label class="charts-table-filter">
           <input type="checkbox" [(ngModel)]="excludeUnder1PctIncome" />
           <span>Excluir categorías &lt; 1 % del total</span>
@@ -164,7 +226,7 @@
             @for (row of getIncomeTableRows(); track row.categoria) {
               @let vs = lastMonthVsAvgPresentation(row);
               <tr class="charts-tr--clickable" (click)="openCategoryDetail(row.categoria, false)">
-                <td class="charts-td-cat">{{ row.categoria }}</td>
+                <td class="charts-td-cat"><button type="button" class="charts-row-btn">{{ row.categoria }}</button></td>
                 <td class="charts-td-num">{{ formatAmount(row.total) }}</td>
                 <td class="charts-td-num">{{ formatAmount(row.avgPerMonth) }}</td>
                 <td class="charts-td-num">{{ formatPercent(row.pctOfTotal) }}</td>
@@ -276,14 +338,14 @@
 
   @if (!loading && !error && monthlyBars.length === 0) {
     <div class="charts-empty-state">
-      <p>No hay datos de gastos en los últimos 12 meses.</p>
+      <p>No hay datos de gastos en {{ periodLabel }}.</p>
     </div>
   }
 
   <!-- Modal: movimientos que se ocultarán o mostrarán al activar/desactivar el filtro -->
   @if (excludeModalOpen) {
     <div class="charts-modal-overlay" (click)="closeExcludeModal()"></div>
-    <div class="charts-modal-popover" (click)="$event.stopPropagation()">
+    <div appDialog (dismiss)="closeExcludeModal()" class="charts-modal-popover" (click)="$event.stopPropagation()">
       <h3 class="charts-modal-title">
         @if (excludeModalPending === true) {
           Excluir movimientos superiores a 5.000 € de las métricas
@@ -331,7 +393,7 @@
   <!-- Modal: detalle por categoría (evolución mensual) -->
   @if (categoryDetailOpen) {
     <div class="charts-modal-overlay" (click)="closeCategoryDetail()"></div>
-    <div class="charts-modal-popover charts-modal-popover--category-detail" (click)="$event.stopPropagation()">
+    <div appDialog (dismiss)="closeCategoryDetail()" class="charts-modal-popover charts-modal-popover--category-detail" (click)="$event.stopPropagation()">
       <h3 class="charts-modal-title">
         Evolución mensual de {{ categoryDetailName }}
       </h3>
@@ -356,31 +418,33 @@
 
       <div class="charts-modal-detail-scroll">
       @if (categoryDetailViewMode === 'categoria') {
-        <p class="charts-modal-desc">
-          Total mensual y variación frente a su media mensual.
-        </p>
-        <div class="charts-modal-chart charts-bars-wrap">
-          @for (row of categoryDetailSeries; track row.monthKey) {
-            <div class="charts-bar-cell">
-              <span
-                class="charts-bar-vs-avg"
-                [class.charts-bar-vs-avg--over]="(categoryDetailIsExpense && row.vsAvgPct > 0) || (!categoryDetailIsExpense && row.vsAvgPct < 0)"
-                [class.charts-bar-vs-avg--under]="(categoryDetailIsExpense && row.vsAvgPct < 0) || (!categoryDetailIsExpense && row.vsAvgPct > 0)"
-              >
-                {{ row.vsAvgPct > 0 ? '+' : '' }}{{ formatPercent(row.vsAvgPct) }}
+        <div class="flow-head flow-head--modal">
+          @if (flowSelectedPoint(categoryDetailChart, selectedDetailMonth); as p) {
+            @let vs = vsAverage(p.total, categoryDetailAvg);
+            @let bad = categoryDetailIsExpense ? vs > 0 : vs < 0;
+            <span class="flow-amount">{{ formatAmount(p.total) }}</span>
+            <span class="flow-sub">
+              {{ formatMonthYear(p.monthKey) }} ·
+              <span [class.flow-delta--bad]="bad && vs !== 0" [class.flow-delta--good]="!bad && vs !== 0">
+                {{ vs > 0 ? '+' : '' }}{{ formatPercent(vs) }} vs media
               </span>
-              <div class="charts-bar-outer">
-                <div
-                  class="charts-bar"
-                  [style.height.%]="row.heightPct"
-                  [class.charts-bar--over]="(categoryDetailIsExpense && row.vsAvgPct > 0) || (!categoryDetailIsExpense && row.vsAvgPct < 0)"
-                ></div>
-              </div>
-              <span class="charts-bar-label">{{ row.monthLabel }}</span>
-              <span class="charts-bar-value">{{ formatAmount(row.total) }}</span>
-            </div>
+            </span>
+          } @else {
+            <span class="flow-amount">{{ formatAmount(categoryDetailAvg) }}<small>/mes</small></span>
+            <span class="flow-sub">Media en {{ periodLabel }} · toca un mes para compararlo</span>
           }
         </div>
+        @if (categoryDetailChart) {
+          <ng-container
+            [ngTemplateOutlet]="flowChart"
+            [ngTemplateOutletContext]="{
+              chart: categoryDetailChart,
+              tone: categoryDetailIsExpense ? 'expense' : 'income',
+              selected: selectedDetailMonth,
+              kind: 'detail'
+            }"
+          />
+        }
       } @else {
         @if (categoryDetailSubLineChart && categoryDetailSubLineChart.series.length > 0) {
           <div class="charts-sub-line-block">
@@ -581,7 +645,7 @@
                             class="charts-tr--clickable"
                             (click)="selectSubcategoryInChart(row.subcategoria)"
                           >
-                            <td class="charts-td-cat">{{ row.subcategoria }}</td>
+                            <td class="charts-td-cat"><button type="button" class="charts-row-btn">{{ row.subcategoria }}</button></td>
                             <td class="charts-td-num">{{ formatAmount(row.lastMonthValue) }}</td>
                             <td class="charts-td-num">{{ formatPercent(row.pctOfCategoryLastMonth) }}</td>
                             <td
@@ -634,7 +698,7 @@
   <!-- Modal: barras por categoría con filtro de mes -->
   @if (categoryChartModalOpen) {
     <div class="charts-modal-overlay" (click)="closeCategoryChartModal()"></div>
-    <div class="charts-modal-popover charts-modal-popover--wide" (click)="$event.stopPropagation()">
+    <div appDialog (dismiss)="closeCategoryChartModal()" class="charts-modal-popover charts-modal-popover--wide" (click)="$event.stopPropagation()">
       <h3 class="charts-modal-title">
         {{ categoryChartModalIsExpense ? 'Gastos' : 'Ingresos' }} · {{ getSelectedCategoryChartMonthLabel() }}
       </h3>

@@ -507,7 +507,7 @@
 
   @if (showDetectedReceiptsModal) {
     <div class="receipts-modal-overlay" (click)="closeDetectedReceiptsModal()"></div>
-    <section class="receipts-modal" (click)="$event.stopPropagation()">
+    <section appDialog (dismiss)="closeDetectedReceiptsModal()" class="receipts-modal" (click)="$event.stopPropagation()">
       <h3 class="section-title section-title--with-pill">
         <span>Recibos detectados</span>
         @if (unclassifiedReceiptsCount > 0) {
@@ -582,7 +582,7 @@
 
   @if (showAmortizationHelpModal) {
     <div class="receipts-modal-overlay" (click)="closeAmortizationHelpModal()"></div>
-    <section class="receipts-modal amort-help-modal" (click)="$event.stopPropagation()">
+    <section appDialog (dismiss)="closeAmortizationHelpModal()" class="receipts-modal amort-help-modal" (click)="$event.stopPropagation()">
       <h3 class="section-title">Comparativa simple: cuota vs capital</h3>
       <p class="section-desc">
         Con la misma aportación extra anual, puedes usarla para bajar cuota o para bajar capital.

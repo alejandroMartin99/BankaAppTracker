@@ -10,6 +10,7 @@ import {
 import { TransactionService } from '../../services/transaction.service';
 import { getTransactionIconInfo } from '../../utils/transaction-icons';
 import { PrivacyService } from '../../services/privacy.service';
+import { DialogDirective } from '../../directives/dialog.directive';
 
 interface RecurringCategoryGroup {
   categoria: string;
@@ -26,7 +27,7 @@ const CATEGORY_ORDER = ['Nómina', 'Nomina', 'Vivienda', 'Seguros', 'Suministros
 @Component({
   selector: 'app-pagos-recurrentes',
   standalone: true,
-  imports: [CommonModule],
+  imports: [CommonModule, DialogDirective],
   templateUrl: './pagos-recurrentes.component.html',
   styleUrl: './pagos-recurrentes.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

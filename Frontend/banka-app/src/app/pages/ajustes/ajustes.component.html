@@ -412,7 +412,7 @@
 
 @if (confirmModalOpen && pendingTx) {
   <div class="calendar-overlay" (click)="cancelSave()"></div>
-  <div class="calendar-popover ajustes-confirm-popover" (click)="$event.stopPropagation()">
+  <div appDialog (dismiss)="cancelSave()" class="calendar-popover ajustes-confirm-popover" (click)="$event.stopPropagation()">
     <h3 class="calendar-title">Guardar cambios</h3>
     <p class="ajustes-confirm-text">
       ¿Quieres guardar la categoría
@@ -428,7 +428,7 @@
 
 @if (editModalTx) {
   <div class="calendar-overlay" (click)="closeEditModal()"></div>
-  <div class="calendar-popover ajustes-edit-popover" (click)="$event.stopPropagation()">
+  <div appDialog (dismiss)="closeEditModal()" class="calendar-popover ajustes-edit-popover" (click)="$event.stopPropagation()">
     <h3 class="calendar-title">Editar movimiento</h3>
     <div class="edit-modal-fields">
       <label>
@@ -459,7 +459,7 @@
 
 @if (accountMonthFilterPopoverOpen) {
   <div class="calendar-overlay" (click)="closeAccountMonthFilterPopover()"></div>
-  <div class="calendar-popover account-month-filter-popover" (click)="$event.stopPropagation()">
+  <div appDialog (dismiss)="closeAccountMonthFilterPopover()" class="calendar-popover account-month-filter-popover" (click)="$event.stopPropagation()">
     <h3 class="calendar-title">Filtrar por meses</h3>
     <p class="account-month-pop-hint">
       Sin meses marcados se muestran todos. Marcar un año marca todos sus meses que existan en tus datos.

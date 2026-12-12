@@ -7,6 +7,7 @@ import { TransactionService } from '../../services/transaction.service';
 import { Transaction, Account } from '../../models/transaction.model';
 import { PrivacyService } from '../../services/privacy.service';
 import { DateRangeChipsComponent, DatePreset, DateRangeChange, rangeForPreset } from '../../components/date-range-chips/date-range-chips.component';
+import { DialogDirective } from '../../directives/dialog.directive';
 
 interface SubcategorySummary {
   subcategoria: string;
@@ -41,7 +42,7 @@ function mergeUniqueSortedCategories(fromTx: string[], fromCatalog: string[]): s
   selector: 'app-resumen',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [CommonModule, FormsModule, DateRangeChipsComponent],
+  imports: [CommonModule, FormsModule, DateRangeChipsComponent, DialogDirective],
   templateUrl: './resumen.component.html',
   styleUrl: './resumen.component.scss',
 })

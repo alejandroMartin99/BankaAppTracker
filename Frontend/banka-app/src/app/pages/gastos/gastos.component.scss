@@ -29,8 +29,8 @@
 }
 
 .balance-cards {
-  display: flex;
-  flex-direction: column;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 8px;
 }
 
@@ -46,25 +46,12 @@
   min-width: 0;
   transition: box-shadow var(--transition-fast);
 
-  &:hover {
-    box-shadow: var(--shadow-sm);
+  @media (hover: hover) {
+    &:hover {
+      box-shadow: var(--shadow-sm);
+    }
   }
 }
-
-.balance-card-grid {
-  display: grid;
-  grid-template-columns: 1fr minmax(52px, auto) minmax(52px, auto);
-  grid-template-rows: auto auto;
-  gap: 4px 14px;
-  align-items: baseline;
-}
-
-.balance-card-grid > *:nth-child(1) { grid-column: 1; grid-row: 1; }
-.balance-card-grid > *:nth-child(2) { grid-column: 2; grid-row: 1; }
-.balance-card-grid > *:nth-child(3) { grid-column: 3; grid-row: 1; }
-.balance-card-grid > *:nth-child(4) { grid-column: 1; grid-row: 2; }
-.balance-card-grid > *:nth-child(5) { grid-column: 2; grid-row: 2; }
-.balance-card-grid > *:nth-child(6) { grid-column: 3; grid-row: 2; }
 
 .balance-header {
   font-size: var(--text-xs);
@@ -72,15 +59,6 @@
   color: var(--color-text);
   text-transform: uppercase;
   letter-spacing: var(--tracking-caps);
-}
-
-.balance-label {
-  font-size: var(--text-xs);
-  font-weight: var(--weight-medium);
-  color: var(--color-text-muted);
-  text-transform: uppercase;
-  letter-spacing: var(--tracking-caps);
-  text-align: left;
 }
 
 .balance-amount {
@@ -92,10 +70,16 @@
   color: var(--color-text);
 }
 
-.balance-card-grid .balance-stat-value {
+.balance-stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 10px;
+}
+
+.balance-stats .balance-stat-value {
   font-size: var(--text-sm);
   font-weight: var(--weight-semibold);
-  text-align: left;
+  white-space: nowrap;
 }
 
 .balance-stat-value {
@@ -111,7 +95,6 @@
   }
 }
 
-.balance-skeleton,
 .empty-balances {
   padding: 16px 0;
   color: var(--color-text-muted);
@@ -134,11 +117,37 @@
   100% { background-position:  200% center; }
 }
 
-.skeleton-card {
-  height: 52px;
-  border-radius: var(--radius-md);
-  margin-bottom: 8px;
+.skeleton-balance-card {
+  pointer-events: none;
+}
+
+.skeleton-line {
+  display: block;
+  border-radius: var(--radius-xs);
   @include shimmer;
+
+  &--header {
+    width: 55%;
+    height: 14px;
+    margin: 2px 0;
+  }
+
+  &--amount {
+    width: 75%;
+    height: 26px;
+    margin: 2px 0;
+  }
+
+  &--stat {
+    width: 38%;
+    height: 13px;
+    margin: 2px 0;
+  }
+}
+
+.skeleton-stats {
+  display: flex;
+  gap: 10px;
 }
 
 /* Filtros */
@@ -227,9 +236,11 @@
   cursor: pointer;
   border-radius: 8px;
 
-  &:hover {
-    background: var(--color-border-light);
-    color: var(--color-text);
+  @media (hover: hover) {
+    &:hover {
+      background: var(--color-border-light);
+      color: var(--color-text);
+    }
   }
 }
 
@@ -244,8 +255,10 @@
   cursor: pointer;
   border-radius: 8px;
 
-  &:hover {
-    opacity: 0.9;
+  @media (hover: hover) {
+    &:hover {
+      opacity: 0.9;
+    }
   }
 }
 
@@ -256,6 +269,7 @@
 }
 
 .chip {
+  min-height: 36px;
   padding: 6px 12px;
   font-size: var(--text-xs);
   font-weight: var(--weight-semibold);
@@ -267,9 +281,11 @@
   cursor: pointer;
   transition: all 0.15s ease;
 
-  &:hover {
-    border-color: var(--color-text-muted);
-    color: var(--color-text);
+  @media (hover: hover) {
+    &:hover {
+      border-color: var(--color-text-muted);
+      color: var(--color-text);
+    }
   }
 
   &.active {
@@ -324,8 +340,10 @@
   &:last-child {
     border-bottom: none;
   }
-  &:hover {
-    background: var(--color-surface);
+  @media (hover: hover) {
+    &:hover {
+      background: var(--color-surface);
+    }
   }
 }
 
@@ -595,9 +613,11 @@
     opacity: 0.4;
     cursor: not-allowed;
   }
-  &:not(:disabled):hover {
-    background: var(--color-surface);
-    border-color: var(--color-text-muted);
+  @media (hover: hover) {
+    &:not(:disabled):hover {
+      background: var(--color-surface);
+      border-color: var(--color-text-muted);
+    }
   }
 }
 
@@ -652,8 +672,10 @@
   transition: background 0.15s ease;
 }
 
-.internal-transfers-section .section-toggle:hover {
-  background: rgba(99, 102, 241, 0.12);
+@media (hover: hover) {
+  .internal-transfers-section .section-toggle:hover {
+    background: rgba(99, 102, 241, 0.12);
+  }
 }
 
 .internal-transfers-section .section-toggle .section-title {
@@ -705,8 +727,10 @@
   .tx-cuenta-badge { font-size: var(--text-2xs); padding: 0 3px; }
 }
 
-.internal-transfers-section .tx-row-internal:hover {
-  background: rgba(99, 102, 241, 0.08);
+@media (hover: hover) {
+  .internal-transfers-section .tx-row-internal:hover {
+    background: rgba(99, 102, 241, 0.08);
+  }
 }
 
 .tx-icon-arrow {

@@ -11,13 +11,14 @@ import { BackendLoaderComponent } from '../components/backend-loader/backend-loa
 import { BackendLoaderService } from '../services/backend-loader.service';
 import { PrivacyService } from '../services/privacy.service';
 import { ThemeService } from '../services/theme.service';
+import { DialogDirective } from '../directives/dialog.directive';
 
 type UploadStatus = 'idle' | 'uploading' | 'success' | 'error';
 
 @Component({
   selector: 'app-layout',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterModule, BackendLoaderComponent],
+  imports: [CommonModule, FormsModule, RouterModule, BackendLoaderComponent, DialogDirective],
   templateUrl: './layout.component.html',
   styleUrl: './layout.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -111,6 +112,8 @@ export class LayoutComponent implements OnInit, AfterViewInit, OnDestroy {
     const nav = this.bottomNav?.nativeElement;
     if (nav) {
       const syncNavOffset = () => {
+        // El hueco reservado usa la altura expandida; si siguiera a la compacta, el alto del scroll cambiaría al compactar y rebotaría
+        if (nav.classList.contains('bottom-nav--compact')) return;
         const bottomGap = parseFloat(getComputedStyle(nav).bottom) || 0;
         document.documentElement.style.setProperty('--nav-offset', `${nav.offsetHeight + bottomGap}px`);
       };
@@ -129,7 +132,7 @@ export class LayoutComponent implements OnInit, AfterViewInit, OnDestroy {
         const top = main.scrollTop;
         const delta = top - this.lastScrollTop;
         let next = this.navCompact;
-        if (top <= 24) next = false;
+        if (top <= 24 || main.scrollHeight - main.clientHeight < 160) next = false;
         else if (delta > 6) next = true;
         else if (delta < -6) next = false;
         this.lastScrollTop = top;

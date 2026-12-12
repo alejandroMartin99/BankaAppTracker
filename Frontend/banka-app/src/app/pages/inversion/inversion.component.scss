@@ -147,7 +147,14 @@
 }
 
 .chip-remove {
+  position: relative;
   padding: 0 4px;
+
+  &::before {
+    content: '';
+    position: absolute;
+    inset: -14px -12px;
+  }
   border: none;
   background: transparent;
   color: var(--color-text-muted);
@@ -156,9 +163,11 @@
   cursor: pointer;
   border-radius: 2px;
 
-  &:hover {
-    color: var(--color-text);
-    background: var(--color-border-light);
+  @media (hover: hover) {
+    &:hover {
+      color: var(--color-text);
+      background: var(--color-border-light);
+    }
   }
 }
 
@@ -183,6 +192,7 @@
 }
 
 .btn-add-isin {
+  min-height: 36px;
   padding: 6px 12px;
   font-size: var(--text-2xs);
   font-weight: var(--weight-semibold);
@@ -218,6 +228,7 @@
 }
 
 .chip {
+  min-height: 36px;
   padding: 6px 12px;
   font-size: var(--text-xs);
   font-weight: var(--weight-semibold);
@@ -229,9 +240,11 @@
   cursor: pointer;
   transition: all 0.15s ease;
 
-  &:hover {
-    border-color: var(--color-text-muted);
-    color: var(--color-text);
+  @media (hover: hover) {
+    &:hover {
+      border-color: var(--color-text-muted);
+      color: var(--color-text);
+    }
   }
 
   &.active {
@@ -277,9 +290,11 @@
   color: var(--color-text-secondary);
   cursor: pointer;
 
-  &:hover {
-    border-color: var(--color-text-muted);
-    color: var(--color-text);
+  @media (hover: hover) {
+    &:hover {
+      border-color: var(--color-text-muted);
+      color: var(--color-text);
+    }
   }
 }
 
@@ -339,6 +354,7 @@
 }
 
 .chart-period-chip {
+  min-height: 36px;
   flex: 1 1 0;
   min-width: 0;
   padding: 6px 2px;
@@ -354,9 +370,11 @@
   cursor: pointer;
   transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
 
-  &:hover {
-    border-color: var(--color-text-muted);
-    color: var(--color-text);
+  @media (hover: hover) {
+    &:hover {
+      border-color: var(--color-text-muted);
+      color: var(--color-text);
+    }
   }
 
   &--active {
@@ -593,8 +611,10 @@
   border-top: 1px solid var(--color-border-light);
 }
 
-.chart-filter-bar .chart-dd-tipo-item:hover {
-  background: var(--color-border-light);
+@media (hover: hover) {
+  .chart-filter-bar .chart-dd-tipo-item:hover {
+    background: var(--color-border-light);
+  }
 }
 
 .chart-filter-bar .chart-dd-footer-btn {
@@ -754,9 +774,11 @@
   text-align: left;
   color: var(--color-text);
 
-  &:hover {
-    border-color: var(--color-border);
-    background: var(--color-border-light);
+  @media (hover: hover) {
+    &:hover {
+      border-color: var(--color-border);
+      background: var(--color-border-light);
+    }
   }
 }
 
@@ -818,9 +840,11 @@
   cursor: pointer;
   color: var(--color-text-secondary);
 
-  &:hover {
-    color: var(--color-text);
-    border-color: var(--color-text-muted);
+  @media (hover: hover) {
+    &:hover {
+      color: var(--color-text);
+      border-color: var(--color-text-muted);
+    }
   }
 }
 
@@ -876,9 +900,11 @@
   font-weight: var(--weight-medium);
 }
 
-.chart-dd--fondos .chart-dd-check.chart-dd-check--fondo-row:hover {
-  background: transparent !important;
-  color: var(--color-text) !important;
+@media (hover: hover) {
+  .chart-dd--fondos .chart-dd-check.chart-dd-check--fondo-row:hover {
+    background: transparent !important;
+    color: var(--color-text) !important;
+  }
 }
 
 .chart-dd--fondos .chart-dd-check.chart-dd-check--fondo-row:focus-visible {
@@ -1236,8 +1262,8 @@
   width: 100%;
   max-width: 100%;
   min-width: 0;
-  margin: 0;
-  padding: 0;
+  margin: -8px 0;
+  padding: 8px 0;
   border: none;
   background: none;
   text-align: left;
@@ -1390,9 +1416,11 @@
   cursor: pointer;
 }
 
-.fund-detail-close:hover {
-  background: var(--color-bg);
-  color: var(--color-text);
+@media (hover: hover) {
+  .fund-detail-close:hover {
+    background: var(--color-bg);
+    color: var(--color-text);
+  }
 }
 
 .fund-detail-body {

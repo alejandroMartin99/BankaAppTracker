@@ -9,6 +9,7 @@ import { getTransactionIconInfo } from '../../utils/transaction-icons';
 import { PrivacyService } from '../../services/privacy.service';
 import { BackendLoaderService } from '../../services/backend-loader.service';
 import { DateRangeChipsComponent, DatePreset, DateRangeChange, rangeForPreset } from '../../components/date-range-chips/date-range-chips.component';
+import { DialogDirective } from '../../directives/dialog.directive';
 
 interface SubcategorySummary {
   subcategoria: string;
@@ -90,7 +91,7 @@ function isExcludedFilterLabel(label: string): boolean {
   selector: 'app-shared-expenses',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [CommonModule, FormsModule, DateRangeChipsComponent],
+  imports: [CommonModule, FormsModule, DateRangeChipsComponent, DialogDirective],
   templateUrl: './shared-expenses.component.html',
   styleUrl: './shared-expenses.component.scss',
 })

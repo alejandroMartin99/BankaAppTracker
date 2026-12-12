@@ -72,7 +72,7 @@
         <div class="ifield">
           <span class="ifield-label">Hijos</span>
           <div class="ifield-row">
-            <input type="number" class="ifield-input ifield-input--xs" [(ngModel)]="config.hijos" (ngModelChange)="onConfigChange()" min="0" max="8" />
+            <input type="number" class="ifield-input ifield-input--xs" aria-label="Hijos" [(ngModel)]="config.hijos" (ngModelChange)="onConfigChange()" min="0" max="8" />
             @if (config.hijos > 0) {
               <label class="ifield-check">
                 <input type="checkbox" [checked]="config.edadMayorHijo < 3" (change)="config.edadMayorHijo = config.edadMayorHijo < 3 ? 5 : 0; onConfigChange()" />
@@ -84,19 +84,19 @@
 
         <div class="ifield">
           <span class="ifield-label">Edad</span>
-          <input type="number" class="ifield-input ifield-input--xs" [(ngModel)]="config.edad" (ngModelChange)="onConfigChange()" min="16" max="99" />
+          <input type="number" class="ifield-input ifield-input--xs" aria-label="Edad" [(ngModel)]="config.edad" (ngModelChange)="onConfigChange()" min="16" max="99" />
         </div>
 
         <div class="ifield ifield--toggle">
           <span class="ifield-label">2.º pagador</span>
-          <button type="button" class="btn-toggle" [class.on]="config.segundoPagador" (click)="config.segundoPagador = !config.segundoPagador; onConfigChange()">
+          <button type="button" class="btn-toggle" role="switch" aria-label="Segundo pagador" [attr.aria-checked]="config.segundoPagador" [class.on]="config.segundoPagador" (click)="config.segundoPagador = !config.segundoPagador; onConfigChange()">
             <span class="btn-toggle-thumb"></span>
           </button>
         </div>
         @if (config.segundoPagador) {
           <div class="ifield">
             <span class="ifield-label">Importe anual</span>
-            <input type="number" class="ifield-input" [(ngModel)]="config.segundoPagadorImporte" (ngModelChange)="onConfigChange()" min="0" step="100" placeholder="0" />
+            <input type="number" class="ifield-input" aria-label="Importe anual del segundo pagador" [(ngModel)]="config.segundoPagadorImporte" (ngModelChange)="onConfigChange()" min="0" step="100" placeholder="0" />
           </div>
           @if (segundoPagadorWarning) {
             <p class="ifield-warning">2.º pagador &gt; 1.500 €/año: límite declaración baja a 12.000 €. Retención recalculada con ingresos combinados.</p>

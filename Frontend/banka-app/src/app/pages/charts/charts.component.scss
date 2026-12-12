@@ -46,8 +46,10 @@
   border-radius: var(--radius);
   cursor: pointer;
 
-  &:hover {
-    background: var(--color-border-light);
+  @media (hover: hover) {
+    &:hover {
+      background: var(--color-border-light);
+    }
   }
 }
 
@@ -85,9 +87,11 @@
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
   transition: color 0.2s, background 0.2s;
 
-  &:hover {
-    color: var(--color-text);
-    background: var(--color-border-light);
+  @media (hover: hover) {
+    &:hover {
+      color: var(--color-text);
+      background: var(--color-border-light);
+    }
   }
 
   &.charts-chart-eye--active {
@@ -122,13 +126,13 @@
 }
 
 .charts-category-y-label {
-  font-size: 9px;
+  font-size: 11px;
   fill: var(--color-text-secondary);
   text-anchor: start;
 }
 
 .charts-category-x-label {
-  font-size: 9px;
+  font-size: 11px;
   fill: var(--color-text-muted);
   text-anchor: middle;
 }
@@ -232,8 +236,10 @@
   text-align: center;
   -webkit-tap-highlight-color: transparent;
 
-  &:hover {
-    background: var(--color-border-light);
+  @media (hover: hover) {
+    &:hover {
+      background: var(--color-border-light);
+    }
   }
 
   &:focus-visible {
@@ -306,7 +312,7 @@
 }
 
 .charts-sub-line-yaxis {
-  font-size: 7px;
+  font-size: 9px;
   fill: var(--color-text-muted);
   font-weight: var(--weight-medium);
 }
@@ -333,7 +339,7 @@
 }
 
 .charts-sub-line-xlabel {
-  font-size: 7px;
+  font-size: 9px;
   fill: var(--color-text-muted);
   font-weight: var(--weight-medium);
 }
@@ -660,6 +666,7 @@
 }
 
 .charts-balance-account-pill {
+  min-height: 36px;
   border: 1px solid var(--color-border);
   border-radius: 999px;
   background: var(--color-bg);
@@ -729,13 +736,13 @@
 }
 
 .charts-balance-y-tick {
-  font-size: 8px;
+  font-size: 10px;
   fill: var(--color-text-muted);
   font-weight: var(--weight-medium);
 }
 
 .charts-balance-x-tick {
-  font-size: 7px;
+  font-size: 10px;
   fill: var(--color-text-muted);
   font-weight: var(--weight-medium);
 }
@@ -790,9 +797,11 @@
   cursor: pointer;
   transition: border-color 0.2s, background 0.2s;
 
-  &:hover {
-    border-color: var(--color-text-muted);
-    color: var(--color-text);
+  @media (hover: hover) {
+    &:hover {
+      border-color: var(--color-text-muted);
+      color: var(--color-text);
+    }
   }
 
   .charts-exclude-dot {
@@ -1146,9 +1155,11 @@
     background: transparent;
     color: var(--color-text-muted);
 
-    &:hover {
-      background: var(--color-border-light);
-      color: var(--color-text);
+    @media (hover: hover) {
+      &:hover {
+        background: var(--color-border-light);
+        color: var(--color-text);
+      }
     }
   }
 
@@ -1156,8 +1167,235 @@
     background: var(--color-text);
     color: var(--color-bg);
 
-    &:hover {
-      opacity: 0.9;
+    @media (hover: hover) {
+      &:hover {
+        opacity: 0.9;
+      }
     }
+  }
+}
+
+/* ── Selector de periodo ─────────────────────────────────────── */
+.charts-period {
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  margin: -8px 0 14px;
+  padding-bottom: 2px;
+  scrollbar-width: none;
+
+  &::-webkit-scrollbar {
+    display: none;
+  }
+
+  .ui-chip {
+    flex: 0 0 auto;
+  }
+}
+
+/* ── Gráfico de área (estilo Revolut) ────────────────────────── */
+.flow-head {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  margin-bottom: 12px;
+  min-height: 72px;
+
+  &--modal {
+    min-height: 56px;
+    margin-top: 4px;
+  }
+}
+
+.flow-amount {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  font-size: var(--text-xl);
+  font-weight: var(--weight-semibold);
+  letter-spacing: -0.04em;
+  line-height: 1.1;
+  color: var(--color-text);
+
+  small {
+    font-size: var(--text-sm);
+    font-weight: var(--weight-regular);
+    color: var(--color-text-muted);
+    letter-spacing: 0;
+  }
+}
+
+.flow-sub {
+  font-size: var(--text-sm);
+  color: var(--color-text-secondary);
+}
+
+.flow-delta--bad {
+  color: var(--color-negative);
+}
+
+.flow-delta--good {
+  color: var(--color-positive);
+}
+
+.flow-link {
+  margin-top: 2px;
+  padding: 0;
+  border: none;
+  background: none;
+  font: inherit;
+  font-size: var(--text-sm);
+  font-weight: var(--weight-medium);
+  color: var(--color-text);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+.flow {
+  --flow-color: var(--color-expense);
+  color: var(--flow-color);
+
+  &--income {
+    --flow-color: var(--color-income);
+  }
+}
+
+.flow-plot {
+  position: relative;
+  height: 168px;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.flow-grid {
+  position: absolute;
+  left: 0;
+  right: 0;
+  border-top: 1px dashed var(--color-border);
+  pointer-events: none;
+}
+
+.flow-grid-label {
+  position: absolute;
+  top: -15px;
+  right: 0;
+  font-family: var(--font-mono);
+  font-size: var(--text-2xs);
+  color: var(--color-text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.flow-svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.flow-bar {
+  position: absolute;
+  bottom: 0;
+  min-height: 2px;
+  max-width: 28px;
+  transform: translateX(-50%);
+  border-radius: 6px 6px 2px 2px;
+  background: currentColor;
+  opacity: 0.85;
+  pointer-events: none;
+  transition: opacity var(--transition-fast);
+
+  &--dim {
+    opacity: 0.3;
+  }
+
+  &--active {
+    opacity: 1;
+  }
+}
+
+.flow-avg {
+  stroke: var(--color-text-muted);
+  stroke-width: 1;
+  stroke-dasharray: 3 4;
+  vector-effect: non-scaling-stroke;
+}
+
+.flow-hits {
+  position: absolute;
+  inset: 0;
+  display: flex;
+}
+
+.flow-hit {
+  flex: 1 1 0;
+  min-width: 0;
+  padding: 0;
+  border: none;
+  background: transparent;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+
+  &:disabled {
+    cursor: default;
+  }
+
+  &:focus-visible {
+    outline: none;
+    background: color-mix(in srgb, currentColor 8%, transparent);
+  }
+}
+
+.flow-x {
+  display: grid;
+  margin-top: 8px;
+}
+
+.flow-x-label {
+  text-align: center;
+  font-size: var(--text-2xs);
+  color: var(--color-text-muted);
+  white-space: nowrap;
+  overflow: hidden;
+
+  &--empty {
+    opacity: 0.4;
+  }
+
+  &--active {
+    color: var(--color-text);
+    font-weight: var(--weight-semibold);
+  }
+}
+
+.charts-row-btn {
+  all: unset;
+  cursor: pointer;
+  text-decoration: inherit;
+  overflow-wrap: break-word;
+
+  &:focus-visible {
+    outline: 2px solid var(--color-focus);
+    outline-offset: 2px;
+    border-radius: var(--radius-xs);
+  }
+}
+
+.flow-accounts {
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  margin: 0 -12px 12px;
+  padding: 0 12px 2px;
+  scrollbar-width: none;
+
+  &::-webkit-scrollbar {
+    display: none;
+  }
+
+  .ui-chip {
+    flex: 0 0 auto;
+    white-space: nowrap;
   }
 }

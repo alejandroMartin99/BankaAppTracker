@@ -75,9 +75,11 @@
   border-radius: 8px;
   transition: background 0.2s, color 0.2s;
 
-  &:hover {
-    background: rgba(255, 255, 255, 0.15);
-    color: var(--header-text);
+  @media (hover: hover) {
+    &:hover {
+      background: rgba(255, 255, 255, 0.15);
+      color: var(--header-text);
+    }
   }
 
   &.uploading {
@@ -90,7 +92,8 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 6px;
+  padding: 11px;
+  margin: -5px;
   cursor: pointer;
   color: color-mix(in srgb, var(--header-text) 85%, transparent);
   border-radius: 8px;
@@ -98,9 +101,11 @@
   background: transparent;
   transition: background 0.2s, color 0.2s;
 
-  &:hover {
-    background: rgba(255, 255, 255, 0.15);
-    color: var(--header-text);
+  @media (hover: hover) {
+    &:hover {
+      background: rgba(255, 255, 255, 0.15);
+      color: var(--header-text);
+    }
   }
 }
 
@@ -120,13 +125,20 @@
   color: var(--header-text);
   cursor: pointer;
   padding: 0;
-  overflow: hidden;
+  position: relative;
+
+  &::before {
+    content: '';
+    position: absolute;
+    inset: -6px;
+  }
 }
 
 .app-avatar-img {
   width: 100%;
   height: 100%;
   object-fit: cover;
+  border-radius: 50%;
 }
 
 .app-avatar-initials {
@@ -216,8 +228,10 @@
   justify-content: center;
   color: var(--color-text-muted);
 
-  &:hover {
-    color: var(--color-text);
+  @media (hover: hover) {
+    &:hover {
+      color: var(--color-text);
+    }
   }
 }
 
@@ -242,8 +256,10 @@
   color: var(--color-text);
 }
 
-.app-profile-item:hover {
-  background: var(--color-border-light);
+@media (hover: hover) {
+  .app-profile-item:hover {
+    background: var(--color-border-light);
+  }
 }
 
 .app-profile-item--primary {
@@ -256,8 +272,10 @@
   color: var(--danger-text);
 }
 
-.app-profile-item--danger:hover {
-  background: var(--danger-bg-soft);
+@media (hover: hover) {
+  .app-profile-item--danger:hover {
+    background: var(--danger-bg-soft);
+  }
 }
 
 .app-profile-edit {
@@ -683,8 +701,10 @@
   font-weight: var(--weight-medium);
   transition: color var(--transition-fast);
 
-  &:hover {
-    color: color-mix(in srgb, var(--header-text) 75%, transparent);
+  @media (hover: hover) {
+    &:hover {
+      color: color-mix(in srgb, var(--header-text) 75%, transparent);
+    }
   }
 
   &.active {
@@ -847,8 +867,10 @@
   transition: background var(--transition-fast);
 }
 
-.more-ops-item:hover {
-  background: var(--color-border-light);
+@media (hover: hover) {
+  .more-ops-item:hover {
+    background: var(--color-border-light);
+  }
 }
 
 .more-ops-item--featured {

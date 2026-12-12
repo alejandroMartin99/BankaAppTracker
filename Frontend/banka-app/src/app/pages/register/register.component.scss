@@ -1,5 +1,6 @@
 .auth-page {
   min-height: 100vh;
+  min-height: 100dvh;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -105,8 +106,10 @@
   letter-spacing: -0.01em;
   transition: opacity var(--transition-base), transform var(--transition-fast);
 
-  &:hover:not(:disabled) {
-    opacity: 0.88;
+  @media (hover: hover) {
+    &:hover:not(:disabled) {
+      opacity: 0.88;
+    }
   }
 
   &:active:not(:disabled) {
@@ -130,8 +133,10 @@
     font-weight: var(--weight-medium);
     text-decoration: none;
 
-    &:hover {
-      text-decoration: underline;
+    @media (hover: hover) {
+      &:hover {
+        text-decoration: underline;
+      }
     }
   }
 }

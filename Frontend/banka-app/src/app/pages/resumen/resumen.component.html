@@ -203,7 +203,7 @@
 
 @if (editModalTx) {
   <div class="calendar-overlay resumen-edit-overlay" (click)="closeEditModal()"></div>
-  <div class="calendar-popover ajustes-edit-popover resumen-edit-popover" (click)="$event.stopPropagation()">
+  <div appDialog (dismiss)="closeEditModal()" class="calendar-popover ajustes-edit-popover resumen-edit-popover" (click)="$event.stopPropagation()">
     <h3 class="calendar-title resumen-edit-modal-title">Editar movimiento</h3>
     <div class="edit-modal-fields">
       <label>

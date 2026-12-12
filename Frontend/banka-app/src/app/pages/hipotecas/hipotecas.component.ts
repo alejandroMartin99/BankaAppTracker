@@ -8,6 +8,7 @@ import { TransactionService } from '../../services/transaction.service';
 import { BackendLoaderService } from '../../services/backend-loader.service';
 import { Transaction } from '../../models/transaction.model';
 import { PrivacyService } from '../../services/privacy.service';
+import { DialogDirective } from '../../directives/dialog.directive';
 
 interface MortgageInstallmentRow {
   index: number;
@@ -43,7 +44,7 @@ interface SimulationScenario {
   selector: 'app-hipotecas',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [CommonModule, FormsModule],
+  imports: [CommonModule, FormsModule, DialogDirective],
   templateUrl: './hipotecas.component.html',
   styleUrl: './hipotecas.component.scss'
 })

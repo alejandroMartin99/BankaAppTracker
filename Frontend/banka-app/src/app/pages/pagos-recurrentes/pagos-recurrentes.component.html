@@ -67,7 +67,7 @@
 
 @if (detailOpen) {
   <div class="rec-modal-overlay" (click)="closeDetail()"></div>
-  <div class="rec-modal" (click)="$event.stopPropagation()" role="dialog" aria-modal="true">
+  <div appDialog (dismiss)="closeDetail()" class="rec-modal" (click)="$event.stopPropagation()" role="dialog" aria-modal="true">
     <div class="rec-modal-head">
       <div class="rec-modal-head-main">
         <h3 class="rec-modal-title">{{ detailItem?.label }}</h3>

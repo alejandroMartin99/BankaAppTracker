@@ -1,5 +1,6 @@
 .auth-page {
   min-height: 100vh;
+  min-height: 100dvh;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -101,8 +102,10 @@
   transform: scale(0.99);
 }
 
-.auth-btn:hover:not(:disabled) {
-  opacity: 0.9;
+@media (hover: hover) {
+  .auth-btn:hover:not(:disabled) {
+    opacity: 0.9;
+  }
 }
 
 .auth-btn:disabled {
@@ -135,9 +138,11 @@
   border: 1px solid var(--color-border);
 }
 
-.auth-btn--demo:hover:not(:disabled) {
-  background: var(--color-border-light);
-  opacity: 1;
+@media (hover: hover) {
+  .auth-btn--demo:hover:not(:disabled) {
+    background: var(--color-border-light);
+    opacity: 1;
+  }
 }
 
 .auth-demo-hint {
@@ -161,8 +166,10 @@
   text-decoration: none;
 }
 
-.auth-footer a:hover {
-  text-decoration: underline;
+@media (hover: hover) {
+  .auth-footer a:hover {
+    text-decoration: underline;
+  }
 }
 
 :host-context(.theme-dark) {

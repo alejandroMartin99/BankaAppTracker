@@ -45,9 +45,11 @@
   cursor: pointer;
   transition: background var(--transition-fast), transform var(--transition-fast);
 
-  &:hover {
-    background: var(--color-negative-soft);
-    transform: translateY(-1px);
+  @media (hover: hover) {
+    &:hover {
+      background: var(--color-negative-soft);
+      transform: translateY(-1px);
+    }
   }
 }
 
@@ -512,6 +514,7 @@
 }
 
 .btn-dark {
+  min-height: 36px;
   border: 1px solid #000;
   background: #000;
   color: #fff;
@@ -682,8 +685,15 @@
   margin-left: 0;
   flex: 0 0 auto;
   align-self: flex-start;
+  position: relative;
   width: 16px;
   height: 16px;
+
+  &::before {
+    content: '';
+    position: absolute;
+    inset: -14px;
+  }
   border: 1px solid rgba(124, 45, 18, 0.35);
   border-radius: 999px;
   background: #fff;
