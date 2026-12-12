@@ -98,7 +98,7 @@
                       }
                     </div>
                     <div class="tx-right">
-                      <span class="tx-amount" [class.tx-ingreso]="tx.importe > 0">{{ tx.importe < 0 ? '' : '+' }}{{ tx.importe | number:'1.2-2':'es' }} €</span>
+                      <span class="tx-amount" [class.tx-ingreso]="tx.importe > 0" [class.tx-gasto]="tx.importe < 0">{{ tx.importe < 0 ? '' : '+' }}{{ tx.importe | number:'1.2-2':'es' }} €</span>
                       @if (tx.saldo != null) {
                         <span class="tx-saldo">{{ privacy.hideBalances() ? '***' : (tx.saldo | number:'1.2-2':'es') + ' €' }}</span>
                       }
